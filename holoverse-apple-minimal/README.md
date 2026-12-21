@@ -31,6 +31,8 @@ A responsive browser arcade containing 10 mini-games controlled with MediaPipe h
 - `GET /api/leaderboard/:gameId` returns ranked scores.
 - `POST /api/github-sync` exports leaderboard data to GitHub.
 
+The website uses the profile API for display names and player colors, saves finished runs through the sessions API, and displays the top five scores for the selected game. The backend stores profiles and scores in `data/game-data.json`.
+
 GitHub sync requires `GITHUB_TOKEN`, `GITHUB_REPOSITORY=muthuganesh2006/mini-game`, and optionally `GITHUB_BRANCH` and `GITHUB_DATA_FILE`.
 
 ## Notes

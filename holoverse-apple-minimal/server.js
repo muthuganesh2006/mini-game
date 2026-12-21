@@ -116,7 +116,11 @@ const server = http.createServer(async (req, res) => {
       const username = normalizeUsername(body.username);
       if (!username) return send(res, 400, { error: 'username is required' });
       const data = await readData();
-      data.profiles[username] ||= { username, createdAt: new Date().toISOString(), displayName: String(body.displayName || username).trim().slice(0, 64) };
+      const existing = data.profiles[username] || { username, createdAt: new Date().toISOString() };
+      const displayName = String(body.displayName || existing.displayName || username).trim().slice(0, 32);
+      const accentColor = String(body.accentColor || existing.accentColor || '#1769e0');
+      if (!/^#[0-9a-fA-F]{6}$/.test(accentColor)) return send(res, 400, { error: 'accentColor must be a six-digit hex color' });
+      data.profiles[username] = { ...existing, username, displayName: displayName || username, accentColor };
       await writeData(data);
       return send(res, 201, data.profiles[username]);
     }
@@ -162,7 +166,12 @@ const server = http.createServer(async (req, res) => {
       const sessions = data.sessions
         .filter(session => !gameId || session.gameId === gameId)
         .sort((a, b) => b.score - a.score)
-        .slice(0, limit);
+        .slice(0, limit)
+        .map(session => ({
+          ...session,
+          displayName: data.profiles[session.username]?.displayName || session.username,
+          accentColor: data.profiles[session.username]?.accentColor || '#1769e0'
+        }));
       return send(res, 200, { gameId: gameId || null, leaderboard: sessions });
     }
 

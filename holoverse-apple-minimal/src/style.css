@@ -179,6 +179,53 @@
   .camera-preview { width: 90px; right: 12px; bottom: 68px; }
 }
 
+.profile-button { color: var(--profile-color, #1769e0); border-color: color-mix(in srgb, var(--profile-color, #1769e0) 25%, white); }
+.profile-dialog { width: min(100%, 420px); padding: 22px; border-radius: 18px; background: #f7f8fa; box-shadow: 0 25px 90px #0005; }
+.profile-dialog h2 { margin: 0; font: 700 23px Manrope; }
+.profile-dialog form { display: grid; gap: 10px; margin-top: 22px; }
+.profile-label { margin-top: 8px; font-size: 12px; font-weight: 700; color: #505258; }
+#profile-name { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid #dfe1e6; border-radius: 9px; background: #fff; color: #1d1d1f; font: inherit; font-size: 15px; }
+#profile-name:focus-visible { outline: 3px solid #1769e044; border-color: #1769e0; }
+.profile-color-row { display: flex; align-items: center; gap: 11px; color: #777980; font-size: 12px; }
+#profile-color { width: 48px; height: 42px; padding: 3px; border: 1px solid #dfe1e6; border-radius: 9px; background: #fff; }
+.profile-save { justify-content: center; min-height: 46px; margin-top: 12px; }
+.profile-status { min-height: 18px; margin: 0; color: #777980; font-size: 12px; }
+.online-scores { display: grid; grid-template-columns: minmax(130px, .7fr) 1.3fr; align-items: center; gap: 18px; margin-top: 14px; padding: 13px 15px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+.online-scores-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.online-scores-heading .eyebrow { margin: 0 0 4px; font-size: 8px; }
+.online-scores-heading h3 { margin: 0; font: 700 15px Manrope; }
+#leaderboard-status { color: #858890; font-size: 10px; }
+#leaderboard-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+#leaderboard-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 5px; align-items: center; padding: 7px; border-radius: 8px; background: #f6f7f9; }
+.score-rank { grid-row: span 2; color: #1769e0; font-size: 9px; font-weight: 700; }
+.score-name { overflow: hidden; color: #555860; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+#leaderboard-list strong { color: #1d1d1f; font: 700 12px Manrope; }
+@media (max-width: 650px) {
+  .topbar { gap: 10px; }
+  .topbar > .brand { flex: 0 0 auto; font-size: 12px; letter-spacing: 1px; gap: 7px; }
+  .top-actions { gap: 6px; margin-left: auto; }
+  .profile-button { min-height: 44px; max-width: 112px; overflow: hidden; padding: 0 10px; text-overflow: ellipsis; white-space: nowrap; }
+  .top-actions .icon-button { width: 44px; height: 44px; flex: 0 0 44px; margin-left: 0; }
+  .profile-dialog { padding: 18px; }
+  .online-scores { grid-template-columns: 1fr; gap: 10px; }
+  #leaderboard-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #leaderboard-list li { padding: 6px 4px; }
+  .modal-footer { padding-bottom: max(2px, env(safe-area-inset-bottom)); }
+  .camera-state { min-height: 24px; }
+  .game-card { touch-action: manipulation; }
+  .filter { min-height: 44px; }
+}
+@media (max-width: 360px) {
+  .topbar { padding-inline: 12px; }
+  .brand > span:last-child { display: none; }
+  .profile-button { max-width: 96px; }
+  .top-actions { gap: 5px; }
+  .game-modal { padding: 12px; }
+  .game-stats { font-size: 9px; }
+  #leaderboard-list { gap: 4px; }
+  .score-name { font-size: 8px; }
+}
+
 /* Keep the canvas display box at its native 16:9 ratio while respecting viewport height. */
 .play-area {
   width: min(100%, 106.67vh);

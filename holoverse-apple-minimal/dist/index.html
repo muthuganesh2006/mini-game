@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f5f7" />
   <title>HOLOVERSE — Play beyond the ordinary</title>
-  <script type="module" crossorigin src="/assets/index-BRdhie1A.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-BjkbehAk.css">
+  <script type="module" crossorigin src="/assets/index-Cu08S_Sp.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BhMXHZh6.css">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
       <a class="brand" href="#" aria-label="HOLOVERSE home"><span class="brand-mark">H</span><span>HOLOVERSE</span></a>
       <nav><a class="nav-link active" href="#games">Discover</a><a class="nav-link" href="#how">How to play</a></nav>
-      <div class="top-actions"><span class="live-dot"></span><span class="status-label">Hand play ready</span><button class="icon-button" id="open-camera" title="Camera settings">⌁</button></div>
+      <div class="top-actions"><span class="live-dot"></span><span class="status-label">Hand play ready</span><button class="secondary-button profile-button" id="open-profile">Player</button><button class="icon-button" id="open-camera" title="Camera settings">⌁</button></div>
     </header>
 
     <main>
@@ -53,15 +53,29 @@
   </div>
 
   <div class="modal-backdrop hidden" id="game-modal">
-    <section class="game-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <section class="game-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
       <header class="modal-header"><div><p class="eyebrow" id="modal-category">HAND ARCADE</p><h2 id="modal-title">Fruit Slash</h2></div><button class="close-button" id="close-game" aria-label="Close game">×</button></header>
       <div class="game-toolbar"><div class="game-instructions" id="game-instructions">Swipe your index finger through the fruit.</div><div class="game-stats"><span>Score <b id="score">0</b></span><span>Best <b id="best">0</b></span><span>Time <b id="time">60</b></span></div></div>
       <div class="play-area"><canvas id="game-canvas" width="960" height="540"></canvas><div class="game-overlay" id="game-overlay"><div class="overlay-card"><span class="overlay-symbol">✦</span><h3 id="overlay-title">Ready when you are.</h3><p id="overlay-copy">Enable the camera, then start your game.</p><button class="primary-button" id="start-game">Start game <span>→</span></button></div></div></div>
+      <section class="online-scores" aria-labelledby="online-scores-title"><div class="online-scores-heading"><div><p class="eyebrow">ONLINE SCORES</p><h3 id="online-scores-title">Top players</h3></div><span id="leaderboard-status" aria-live="polite">Loading…</span></div><ol id="leaderboard-list"></ol></section>
       <div class="modal-footer"><div class="camera-state"><span class="live-dot" id="camera-dot"></span><span id="camera-state">Camera not connected</span></div><div class="modal-controls"><button class="secondary-button" id="camera-toggle">Enable camera</button><button class="secondary-button" id="restart-game">Restart</button></div></div>
       <div class="camera-preview hidden" id="camera-preview"><video id="camera-video" autoplay playsinline muted></video><canvas id="hand-canvas" width="320" height="240"></canvas><span>LIVE HAND TRACKING</span></div>
     </section>
   </div>
 
   <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop hidden" id="profile-modal">
+    <section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <header class="modal-header"><div><p class="eyebrow">YOUR PLAYER</p><h2 id="profile-title">Customize profile</h2></div><button class="close-button" id="close-profile" aria-label="Close profile">×</button></header>
+      <form id="profile-form">
+        <label class="profile-label" for="profile-name">Display name</label>
+        <input id="profile-name" name="displayName" maxlength="32" autocomplete="nickname" required />
+        <label class="profile-label" for="profile-color">Player color</label>
+        <div class="profile-color-row"><input id="profile-color" name="accentColor" type="color" value="#1769e0" /><span>Used for your profile badge</span></div>
+        <button class="primary-button profile-save" type="submit">Save profile</button>
+        <p class="profile-status" id="profile-status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div>
 </body>
 </html>

@@ -25,6 +25,7 @@ const handCanvas=document.querySelector('#hand-canvas');
 const hctx=handCanvas.getContext('2d');
 const overlay=document.querySelector('#game-overlay');
 const toastEl=document.querySelector('#toast');
+const profileModal=document.querySelector('#profile-modal');
 let current=null, running=false, score=0, bests=loadBests();
 let handLandmarker=null, cameraStream=null, cameraOn=false, hand={x:.5,y:.5,pinch:false,open:false,fist:false,seen:false,swipe:0}, prevHand=null;
 let cameraStarting=false;
@@ -35,11 +36,52 @@ let entities=[], particles=[], scorePopups=[], pointerTrail=[], lastTime=0, elap
 
 const backendUsername = (() => {
   try {
-    return localStorage.getItem('holo-player') || 'guest';
+    let username=localStorage.getItem('holo-player');
+    if(!username){username=`player-${crypto.randomUUID().slice(0,8)}`;localStorage.setItem('holo-player',username)}
+    return username;
   } catch {
     return 'guest';
   }
 })();
+
+const profileStorageKey=`holo-profile:${backendUsername}`;
+let playerProfile=(()=>{try{return JSON.parse(localStorage.getItem(profileStorageKey)||'{}')}catch{return {}}})();
+function paintProfile(){
+  const displayName=playerProfile.displayName||backendUsername;
+  const button=document.querySelector('#open-profile');
+  button.textContent=displayName;
+  button.style.setProperty('--profile-color',playerProfile.accentColor||'#1769e0');
+}
+paintProfile();
+document.querySelector('#open-profile').addEventListener('click',async()=>{
+  document.querySelector('#profile-name').value=playerProfile.displayName||'';
+  document.querySelector('#profile-color').value=playerProfile.accentColor||'#1769e0';
+  document.querySelector('#profile-status').textContent='';
+  profileModal.classList.remove('hidden');
+  document.querySelector('#profile-name').focus();
+  try{
+    const response=await fetch(`/api/profiles/${encodeURIComponent(backendUsername)}`);
+    if(response.ok){const result=await response.json();playerProfile={...playerProfile,...result.profile};document.querySelector('#profile-name').value=playerProfile.displayName||'';document.querySelector('#profile-color').value=playerProfile.accentColor||'#1769e0';paintProfile()}
+  }catch{}
+});
+function closeProfile(){profileModal.classList.add('hidden')}
+document.querySelector('#close-profile').addEventListener('click',closeProfile);
+profileModal.addEventListener('click',event=>{if(event.target===profileModal)closeProfile()});
+document.querySelector('#profile-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const displayName=document.querySelector('#profile-name').value.trim().slice(0,32);
+  const accentColor=document.querySelector('#profile-color').value;
+  const status=document.querySelector('#profile-status');
+  if(!displayName)return;
+  const submit=event.currentTarget.querySelector('[type="submit"]');submit.disabled=true;status.textContent='Saving…';
+  try{
+    const response=await fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:backendUsername,displayName,accentColor})});
+    if(!response.ok)throw new Error('Profile save failed');
+    playerProfile={...await response.json(),accentColor};
+    localStorage.setItem(profileStorageKey,JSON.stringify(playerProfile));paintProfile();status.textContent='Profile saved online.';
+  }catch{status.textContent='Could not reach the online profile service. Try again.'}
+  finally{submit.disabled=false}
+});
 
 async function saveGameSession(game, finalScore, durationSeconds) {
   try {
@@ -81,6 +123,28 @@ function getVisionFileset(){
 }
 
 function toast(message){toastEl.textContent=message;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),2300)}
+async function loadLeaderboard(gameId){
+  const list=document.querySelector('#leaderboard-list');
+  const status=document.querySelector('#leaderboard-status');
+  status.textContent='Loading…';list.replaceChildren();
+  try{
+    const response=await fetch(`/api/leaderboard/${encodeURIComponent(gameId)}?limit=5`);
+    if(!response.ok)throw new Error('Leaderboard request failed');
+    const {leaderboard=[]}=await response.json();
+    if(current?.id!==gameId)return;
+    if(!leaderboard.length){status.textContent='No scores yet';return}
+    status.textContent='Live';
+    leaderboard.forEach((entry,index)=>{
+      const row=document.createElement('li');
+      const rank=document.createElement('span');rank.className='score-rank';rank.textContent=String(index+1).padStart(2,'0');
+      const name=document.createElement('span');name.className='score-name';name.textContent=entry.displayName||entry.username;
+      const points=document.createElement('strong');points.textContent=String(entry.score);
+      row.append(rank,name,points);list.append(row);
+    });
+  }catch{
+    if(current?.id===gameId)status.textContent='Online scores unavailable';
+  }
+}
 let revealObserver=null;
 if('IntersectionObserver' in window){
   revealObserver=new IntersectionObserver(entries=>{
@@ -161,7 +225,7 @@ function openGame(g){
   document.querySelector('#overlay-title').textContent='Ready when you are.';
   document.querySelector('#overlay-copy').textContent=cameraOn?'Move your hand into view, then start playing.':'Enable the camera for hand control, or use your mouse/touch.';
   document.querySelector('#start-game').innerHTML='Start game <span>→</span>';
-  overlay.classList.remove('hidden');modal.classList.remove('hidden');drawScene(0);
+  overlay.classList.remove('hidden');modal.classList.remove('hidden');drawScene(0);loadLeaderboard(g.id);
   document.querySelector('#close-game').focus();
 }
 function closeGame(){
@@ -199,7 +263,7 @@ function endGame(){
   document.querySelector('#overlay-title').textContent='Nice playing.';
   document.querySelector('#overlay-copy').textContent=`You scored ${score}. Your best is ${bests[current.id]||score}.`;
   document.querySelector('#start-game').innerHTML='Play again <span>→</span>';
-  saveGameSession(current, score, Math.round(elapsed));
+  saveGameSession(current, score, Math.round(elapsed)).then(()=>loadLeaderboard(current.id));
   drawScene(0);
 }
 
