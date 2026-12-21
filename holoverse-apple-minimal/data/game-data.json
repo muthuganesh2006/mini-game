@@ -1,0 +1,19 @@
+{
+  "profiles": {
+    "test-player": {
+      "username": "test-player",
+      "createdAt": "2026-12-21T09:57:38.291Z",
+      "displayName": "Test Player"
+    }
+  },
+  "sessions": [
+    {
+      "id": "f131eb8f-c83a-4eb7-82e3-975c4ba03cca",
+      "username": "test-player",
+      "gameId": "fruit",
+      "score": 42,
+      "durationSeconds": 30,
+      "completedAt": "2026-12-21T09:57:38.306Z"
+    }
+  ]
+}
