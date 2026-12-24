@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>HOLOVERSE Admin</title>
+  <script type="module" crossorigin src="/assets/admin-DRy5Sw2k.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/style-B4sh0RH7.js">
+  <link rel="stylesheet" crossorigin href="/assets/style-dL1KvfkI.css">
+  <link rel="stylesheet" crossorigin href="/assets/admin-DAW7QQbP.css">
+</head>
+<body class="admin-body">
+  <header class="admin-topbar">
+    <a class="brand" href="/" aria-label="HOLOVERSE home"><span class="brand-mark">H</span><span>HOLOVERSE</span></a>
+    <span class="admin-secure">SECURE ADMIN CONSOLE</span>
+    <div class="admin-header-actions"><a class="secondary-button" href="/">View arcade</a><button id="admin-logout" class="secondary-button hidden">Sign out</button></div>
+  </header>
+  <main class="admin-main">
+    <section id="admin-login-panel" class="admin-login-card">
+      <p class="eyebrow">RESTRICTED ACCESS</p><h1>Admin sign in</h1><p class="admin-lede">Sign in with the admin credentials configured on the server.</p>
+      <form id="admin-login-form" class="admin-login-form">
+        <label for="admin-username">Admin username</label><input id="admin-username" name="username" autocomplete="username" required>
+        <label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <button class="primary-button" type="submit">Open dashboard</button><p id="admin-login-status" class="admin-message" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="admin-dashboard" class="hidden">
+      <div class="admin-page-heading"><div><p class="eyebrow">HOLOVERSE OPERATIONS</p><h1>Admin dashboard</h1><p>Player activity, game performance and score health.</p></div><button id="admin-refresh" class="secondary-button">Refresh dashboard</button></div>
+      <p id="dashboard-status" class="admin-message" aria-live="polite"></p>
+      <section class="admin-kpis" aria-label="Platform totals">
+        <article class="admin-kpi"><span>Registered players</span><strong id="kpi-players">—</strong><small>Player accounts</small></article>
+        <article class="admin-kpi"><span>Game sessions</span><strong id="kpi-sessions">—</strong><small>Completed runs</small></article>
+        <article class="admin-kpi"><span>Scores submitted</span><strong id="kpi-scores">—</strong><small>All stored scores</small></article>
+      </section>
+      <section class="admin-data-grid">
+        <article class="admin-card"><div class="admin-card-heading"><div><span class="ranking-kicker">ACTIVITY</span><h2>Most played games</h2></div><label class="admin-filter-label">Window<select id="game-stats-days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">12 months</option></select></label></div><div class="admin-table-wrap"><table><thead><tr><th>Game</th><th>Sessions</th><th>Players</th><th>Top score</th></tr></thead><tbody id="game-stats-table"></tbody></table></div></article>
+        <article class="admin-card"><div class="admin-card-heading"><div><span class="ranking-kicker">HALL OF FAME</span><h2>Top players</h2></div></div><ol id="admin-top-players" class="admin-top-players"></ol></article>
+      </section>
+      <section class="admin-card admin-player-card"><div class="admin-card-heading"><div><span class="ranking-kicker">ACCOUNT CONTROL</span><h2>Player management</h2></div><span id="player-count" class="admin-count"></span></div>
+        <form id="player-filter-form" class="admin-filter-row"><label class="admin-search-label" for="player-query">Search players<input id="player-query" type="search" maxlength="32" placeholder="Username or display name"></label><label class="admin-filter-label">Account status<select id="player-status-filter"><option value="all">All players</option><option value="active">Active</option><option value="disabled">Disabled</option></select></label><button class="secondary-button" type="submit">Apply filters</button></form>
+        <div class="admin-table-wrap"><table><thead><tr><th>Player</th><th>Games</th><th>Personal best</th><th>Total score</th><th>Status</th><th>Access</th></tr></thead><tbody id="admin-players-table"></tbody></table></div><div class="admin-pagination"><p id="players-status" class="admin-message" aria-live="polite"></p><div><button id="player-prev" class="secondary-button" disabled>Previous</button><span id="player-page-label">Page 1 of 1</span><button id="player-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section class="admin-card admin-session-card"><div class="admin-card-heading"><div><span class="ranking-kicker">RECENT ACTIVITY</span><h2>Game sessions</h2></div><label class="admin-filter-label">Game<select id="session-game-filter"><option value="">All games</option></select></label></div><div class="admin-table-wrap"><table><thead><tr><th>Player</th><th>Game</th><th>Score</th><th>Duration</th><th>Completed</th></tr></thead><tbody id="admin-sessions-table"></tbody></table></div><p id="sessions-status" class="admin-message" aria-live="polite"></p></section>
+    </section>
+  </main>
+</body>
+</html>

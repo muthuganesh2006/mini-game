@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: holoverse-api
+    runtime: node
+    rootDir: holoverse-apple-minimal
+    buildCommand: npm ci
+    startCommand: npm run server
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: holoverse
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://holoverse-web.onrender.com
+
+  - type: web
+    name: holoverse-web
+    runtime: static
+    rootDir: holoverse-apple-minimal
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://holoverse-api.onrender.com

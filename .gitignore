@@ -1,0 +1,17 @@
+# Node dependencies and local build tooling
+node_modules/
+**/node_modules/
+npm-debug.log*
+
+# Local secrets and environment files
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/

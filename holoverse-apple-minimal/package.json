@@ -8,10 +8,13 @@
     "server": "node server.js",
     "dev:all": "node server.js & vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "test:mongodb": "node --test tests/mongodb.integration.test.js"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "^0.10.22"
+    "@mediapipe/tasks-vision": "^0.10.22",
+    "express": "^5.3.0",
+    "mongodb": "^7.10.1"
   },
   "devDependencies": {
     "vite": "^6.1.0"
