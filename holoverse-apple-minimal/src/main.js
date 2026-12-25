@@ -65,6 +65,10 @@ let authenticatedUser=null;
 function paintProfile(){
   profileButton.textContent=authenticatedUser?.displayName||'Sign in';
   profileButton.style.setProperty('--profile-color',authenticatedUser?.accentColor||'#1769e0');
+  const sidebarName=document.querySelector('#sidebar-player-name');
+  if(sidebarName)sidebarName.textContent=authenticatedUser?.displayName||authenticatedUser?.username||'Guest player';
+  const avatar=document.querySelector('.player-avatar');
+  if(avatar)avatar.textContent=(authenticatedUser?.displayName||authenticatedUser?.username||'H').trim().charAt(0).toUpperCase();
 }
 function setAuthMode(mode){
   const login=mode==='login';
@@ -116,6 +120,18 @@ async function loadAccountDashboard(){
 }
 function acceptAuthenticatedUser(user){authenticatedUser=user;showPlayerState();paintProfile();profileModal.classList.remove('hidden');loadAccountDashboard();refreshGlobalLeaderboard()}
 paintProfile();showPlayerState();
+const sidebarProfile=document.querySelector('#sidebar-profile');
+sidebarProfile?.addEventListener('click',()=>{openProfile(sidebarProfile);if(authenticatedUser)loadAccountDashboard();else setAuthMode('login')});
+const mobileMenuButton=document.querySelector('.mobile-menu');
+const mobileNav=document.querySelector('#mobile-nav');
+mobileMenuButton?.addEventListener('click',()=>{
+  const expanded=mobileMenuButton.getAttribute('aria-expanded')==='true';
+  mobileMenuButton.setAttribute('aria-expanded',String(!expanded));
+  mobileNav.classList.toggle('open',!expanded);
+});
+mobileNav?.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{
+  mobileNav.classList.remove('open');mobileMenuButton?.setAttribute('aria-expanded','false');
+}));
 function openProfile(opener=profileButton){
   if(profileModal.classList.contains('hidden'))profileModalOpener=opener;
   profileModal.classList.remove('hidden');profileModal.setAttribute('aria-hidden','false');profileButton.setAttribute('aria-expanded','true');

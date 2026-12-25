@@ -3,28 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f5f7" />
+  <meta name="theme-color" content="#080b16" />
   <title>HOLOVERSE — Play beyond the ordinary</title>
-  <script type="module" crossorigin src="/assets/main-BigQJLdQ.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/style-he9RJg5Z.js">
-  <link rel="stylesheet" crossorigin href="/assets/style-CcHdIwLq.css">
+  <script type="module" crossorigin src="/assets/main-WhsIHVl6.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/style-CL8hq375.js">
+  <link rel="stylesheet" crossorigin href="/assets/style-BscccfH4.css">
 </head>
 <body>
   <div id="app">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#home" aria-label="HOLOVERSE home"><span class="brand-mark">H</span><span>HOLOVERSE</span></a>
+      <p class="sidebar-label">MENU</p>
+      <nav class="side-nav">
+        <a class="side-link active" href="#home"><span aria-hidden="true">◈</span> Overview</a>
+        <a class="side-link" href="#games"><span aria-hidden="true">▦</span> Game library</a>
+        <a class="side-link" href="#rankings"><span aria-hidden="true">♛</span> Leaderboards</a>
+        <a class="side-link" href="#community"><span aria-hidden="true">◷</span> Events & news</a>
+        <a class="side-link" href="#how"><span aria-hidden="true">◎</span> How to play</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><span class="live-dot"></span><span>ARCADE ONLINE<small>10 worlds ready to play</small></span></div>
+        <button class="sidebar-player" id="sidebar-profile" type="button"><span class="player-avatar">H</span><span><b id="sidebar-player-name">Guest player</b><small>View player profile</small></span><span class="sidebar-chevron">↗</span></button>
+      </div>
+    </aside>
     <header class="topbar">
-      <a class="brand" href="#" aria-label="HOLOVERSE home"><span class="brand-mark">H</span><span>HOLOVERSE</span></a>
-      <nav><a class="nav-link active" href="#games">Discover</a><a class="nav-link" href="#how">How to play</a></nav>
-      <div class="top-actions"><span class="live-dot" aria-hidden="true"></span><span class="status-label">Hand play ready</span><button class="secondary-button profile-button" id="open-profile" aria-haspopup="dialog" aria-controls="profile-modal" aria-expanded="false">Player</button><button class="icon-button" id="open-camera" type="button" aria-label="Camera settings" title="Camera settings">⌁</button></div>
+      <button class="mobile-menu" type="button" aria-label="Open navigation" aria-controls="mobile-nav" aria-expanded="false">☰</button>
+      <div class="breadcrumb"><span>HOLOVERSE</span><i>/</i><b>DISCOVER</b></div>
+      <div class="top-actions"><span class="live-dot" aria-hidden="true"></span><span class="status-label">All systems ready</span><button class="icon-button" id="open-camera" type="button" aria-label="Camera settings" title="Camera settings">⌁</button><button class="secondary-button profile-button" id="open-profile" aria-haspopup="dialog" aria-controls="profile-modal" aria-expanded="false">Sign in</button></div>
     </header>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation"><a href="#home">Overview</a><a href="#games">Game library</a><a href="#rankings">Leaderboards</a><a href="#community">Events & news</a><a href="#how">How to play</a></nav>
 
-    <main>
+    <main id="home">
       <section class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">A NEW WAY TO PLAY</p>
-          <h1>Your hands.<br><span>Ten worlds.</span></h1>
-          <p class="hero-text">A collection of playful arcade experiences controlled by your webcam. No controller. No downloads. Just move your hand and play.</p>
+          <p class="eyebrow"><span class="eyebrow-line"></span> THE FUTURE OF PLAY</p>
+          <h1>Enter the<br><span>HOLOVERSE.</span></h1>
+          <p class="hero-text">Ten worlds. One gesture. Step into a new kind of arcade, powered by the way you move.</p>
           <div class="hero-actions"><a class="primary-button" href="#games">Explore games <span>↗</span></a><button class="text-button" id="hero-camera">Enable camera <span>→</span></button></div>
-          <div class="hero-meta"><span><i class="tiny-dot"></i> 10 mini games</span><span>Hand tracking</span><span>Free to play</span></div>
+          <div class="hero-meta"><span><i class="tiny-dot"></i> 10 playable worlds</span><span>Camera or touch controls</span><span>Free to play</span></div>
         </div>
         <div class="hero-art">
           <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
@@ -38,6 +54,15 @@
         <div class="section-heading"><div><p class="eyebrow">THE COLLECTION</p><h2>Find your next game.</h2></div><div class="collection-count"><b>10</b><span>experiences</span></div></div>
         <div class="filter-row"><div class="filters" role="group" aria-label="Filter games"><button class="filter active" type="button" data-filter="all" aria-pressed="true">All games</button><button class="filter" type="button" data-filter="action" aria-pressed="false">Action</button><button class="filter" type="button" data-filter="skill" aria-pressed="false">Skill</button><button class="filter" type="button" data-filter="casual" aria-pressed="false">Casual</button></div><span class="filter-note">Select a game to enter its world</span></div>
         <div class="game-grid" id="game-grid"></div>
+      </section>
+
+      <section class="community-section" id="community" aria-labelledby="community-title">
+        <div class="community-heading"><div><p class="eyebrow">WHAT'S HAPPENING</p><h2 id="community-title">Inside the HOLOVERSE</h2></div><span class="community-live"><i class="live-dot"></i> LIVE COMMUNITY</span></div>
+        <div class="community-grid">
+          <article class="community-card community-event"><span class="community-icon">♛</span><div><span class="community-kicker">COMMUNITY EVENT</span><h3>Climb the global rankings</h3><p>Set a personal best and see where you stand against players across every world.</p><a href="#rankings">View live leaderboards <span>↗</span></a></div></article>
+          <article class="community-card community-news"><span class="community-icon">✦</span><div><span class="community-kicker">FROM THE ARCADE</span><h3>Ten ways to play</h3><p>From quick reflex challenges to classic arcade skill, your next session is one gesture away.</p><a href="#games">Explore all ten games <span>↗</span></a></div></article>
+          <article class="community-card community-guide"><span class="community-icon">◎</span><div><span class="community-kicker">PLAYER GUIDE</span><h3>Play your way</h3><p>Use hand tracking with your camera, or jump in with mouse and touch controls.</p><a href="#how">See how it works <span>↗</span></a></div></article>
+        </div>
       </section>
 
       <section class="rankings-section" id="rankings" aria-labelledby="rankings-title">
