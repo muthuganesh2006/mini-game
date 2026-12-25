@@ -50,6 +50,10 @@ Startup creates unique player/session indexes, player history indexes, and globa
 
 Run `npm run test:mongodb` to verify database outage handling. When `MONGODB_URI` is configured, the same test command also creates and drops an isolated temporary database while checking account, score, history, statistics, leaderboard, and index operations.
 
+Run `npm run test:browser` for the Chrome based account, game navigation, admin dashboard, and mobile viewport smoke test. It uses an isolated JSON data file and local test credentials; set `HOLOVERSE_CHROME_PATH` if Chrome or Chromium is not in a standard install location. The Atlas test is skipped unless `MONGODB_URI` is explicitly set, and it uses a randomly named test database.
+
+The current frontend requests a short lived, one use server run record and the backend checks its player, game, expiry, and elapsed duration when saving a score. `verifiedRun` reports whether a saved score included that record. Legacy score requests without a run record remain accepted for existing clients and are not server verified; browser scoring is still client calculated and cannot be treated as cheat proof.
+
 GitHub sync requires `GITHUB_TOKEN`, `GITHUB_REPOSITORY=muthuganesh2006/mini-game`, and optionally `GITHUB_BRANCH` and `GITHUB_DATA_FILE`.
 
 ## Deploy to Render

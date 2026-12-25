@@ -24,7 +24,7 @@ function showLogin(message=''){
 function showDashboard(){loginPanel.classList.add('hidden');dashboard.classList.remove('hidden');logoutButton.classList.remove('hidden')}
 function gameName(id){return games.find(game=>game.id===id)?.name||id||'Unknown game'}
 function addCell(row,value,className=''){
-  const cell=document.createElement('td');cell.textContent=String(value??'â€”');if(className)cell.className=className;row.append(cell);return cell;
+  const cell=document.createElement('td');cell.textContent=String(value??'—');if(className)cell.className=className;row.append(cell);return cell;
 }
 function buildTopPlayer(player){
   const row=document.createElement('li');const rank=document.createElement('span');rank.className='admin-rank';rank.textContent=String(player.rank).padStart(2,'0');
@@ -52,7 +52,7 @@ async function loadGameStats(){
   try{const result=await api(`/api/admin/game-stats?days=${encodeURIComponent(days)}`);renderGameStats(result.games)}catch(error){setMessage('#dashboard-status',error.message,true)}
 }
 async function loadPlayers(){
-  const body=document.querySelector('#admin-players-table');body.replaceChildren();setMessage('#players-status','Loading playersâ€¦');
+  const body=document.querySelector('#admin-players-table');body.replaceChildren();setMessage('#players-status','Loading players…');
   const params=new URLSearchParams({page:String(playerPage),limit:'50',q:document.querySelector('#player-query').value.trim(),status:document.querySelector('#player-status-filter').value});
   try{
     const result=await api(`/api/admin/players?${params}`);playerTotal=result.total;playerNames=new Map(result.players.map(player=>[player.username,player.displayName||player.username]));
@@ -69,7 +69,7 @@ async function loadPlayers(){
   }catch(error){setMessage('#players-status',error.message,true);if(error.status===401||error.status===403)showLogin('Admin authorization required.')}
 }
 async function loadSessions(){
-  const body=document.querySelector('#admin-sessions-table');body.replaceChildren();setMessage('#sessions-status','Loading recent sessionsâ€¦');
+  const body=document.querySelector('#admin-sessions-table');body.replaceChildren();setMessage('#sessions-status','Loading recent sessions…');
   const gameId=document.querySelector('#session-game-filter').value;
   try{
     const result=await api(`/api/admin/sessions?limit=100${gameId?'&gameId='+encodeURIComponent(gameId):''}`);
@@ -79,14 +79,19 @@ async function loadSessions(){
   }catch(error){setMessage('#sessions-status',error.message,true);if(error.status===401||error.status===403)showLogin('Admin authorization required.')}
 }
 async function refreshDashboard(){
-  showDashboard();setMessage('#dashboard-status','Refreshing dashboardâ€¦');
+  showDashboard();setMessage('#dashboard-status','Refreshing dashboard…');
   try{await loadOverview();await Promise.all([loadPlayers(),loadSessions()]);setMessage('#dashboard-status',`Updated ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`)}catch(error){setMessage('#dashboard-status',error.message,true);if(error.status===401||error.status===403)showLogin('Admin authorization required.')}
 }
 document.querySelector('#admin-login-form').addEventListener('submit',async event=>{
-  event.preventDefault();const form=event.currentTarget;const button=form.querySelector('[type=submit]');button.disabled=true;setMessage('#admin-login-status','Verifying admin accessâ€¦');
+  event.preventDefault();const form=event.currentTarget;const button=form.querySelector('[type=submit]');button.disabled=true;setMessage('#admin-login-status','Verifying admin access…');
   try{await api('/api/admin/auth/login',{method:'POST',body:JSON.stringify({username:form.username.value.trim(),password:form.password.value})});form.reset();await refreshDashboard()}catch(error){setMessage('#admin-login-status',error.message,true)}finally{button.disabled=false}
 });
-logoutButton.addEventListener('click',async()=>{try{await api('/api/auth/logout',{method:'POST'})}finally{showLogin('You have signed out.')}});
+logoutButton.addEventListener('click',async()=>{
+  logoutButton.disabled=true;
+  try{await api('/api/auth/logout',{method:'POST'});showLogin('You have signed out.')}
+  catch(error){setMessage('#dashboard-status',error.message||'Could not sign out. Please try again.',true)}
+  finally{logoutButton.disabled=false}
+});
 document.querySelector('#admin-refresh').addEventListener('click',refreshDashboard);
 document.querySelector('#game-stats-days').addEventListener('change',loadGameStats);
 document.querySelector('#player-filter-form').addEventListener('submit',event=>{event.preventDefault();playerPage=1;loadPlayers()});

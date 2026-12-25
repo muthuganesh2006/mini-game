@@ -7,16 +7,16 @@ const API_BASE_URL=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
 const apiFetch=(url,options={})=>fetch(`${API_BASE_URL}${url}`,{credentials:'include',...options});
 
 const games = [
-  {id:'fruit',name:'Fruit Slash',desc:'Swipe through flying fruit and avoid the bombs.',cat:'skill',label:'Precision',icon:'ðŸ‰',bg:'#fff0e8',a:'#ffd3bd',b:'#f8b8a5',how:'Swipe your index finger through fruit. Avoid the dark bombs.'},
-  {id:'racer',name:'Hand Racer',desc:'Steer through traffic and collect the glowing tokens.',cat:'action',label:'Arcade',icon:'ðŸŽï¸',bg:'#e8f0ff',a:'#c9dcff',b:'#b7c9ed',how:'Move your hand left and right to steer. Pinch and release to shift one lane.'},
-  {id:'space',name:'Space Shooter',desc:'Defend your sector from incoming space invaders.',cat:'action',label:'Shooter',icon:'ðŸš€',bg:'#eeeaff',a:'#d8d0ff',b:'#c6c2ed',how:'Move your hand to aim. Pinch and release to fire.'},
-  {id:'basket',name:'Basket Shot',desc:'Find the angle and flick the ball into the hoop.',cat:'skill',label:'Sports',icon:'ðŸ€',bg:'#fff3e2',a:'#ffdfad',b:'#f3c99a',how:'Move your hand to aim. Pinch and release to shoot.'},
-  {id:'archer',name:'Gesture Archer',desc:'Aim carefully and hit the floating targets.',cat:'skill',label:'Aim',icon:'ðŸ¹',bg:'#eaf4ec',a:'#cce5d0',b:'#b7d4c0',how:'Move your index finger to aim. Pinch to release an arrow.'},
-  {id:'bubble',name:'Bubble Pop',desc:'Pop the bubbles before they drift away.',cat:'casual',label:'Casual',icon:'ðŸ«§',bg:'#e7f5ff',a:'#c6e9ff',b:'#b5d9f2',how:'Point at a bubble, then pinch and release to pop it.'},
-  {id:'brick',name:'Brick Breaker',desc:'Keep the ball in play and clear every block.',cat:'skill',label:'Classic',icon:'ðŸ§±',bg:'#f0edff',a:'#d9d0ff',b:'#c8c0ed',how:'Move your hand left and right to control the paddle. Pinch and release for a quick return.'},
-  {id:'sky',name:'Sky Flyer',desc:'Guide your little flyer through the cloud gates.',cat:'casual',label:'Endless',icon:'ðŸ›©ï¸',bg:'#e9f5fa',a:'#cde9f2',b:'#b9d9e8',how:'Move your hand up and down to guide the aircraft. Pinch and release for a short lift.'},
-  {id:'blade',name:'Neon Blade',desc:'Slice the incoming training orbs with quick swipes.',cat:'action',label:'Reflex',icon:'âš”ï¸',bg:'#fcecf1',a:'#f6c9d7',b:'#edb6ca',how:'Swipe quickly across the glowing orbs to slice them.'},
-  {id:'bowling',name:'Hand Bowling',desc:'Line up your throw and knock down the pins.',cat:'casual',label:'Sports',icon:'ðŸŽ³',bg:'#f2f0e9',a:'#ddd8c8',b:'#cfc9b9',how:'Move to aim, then pinch and release to roll.'}
+  {id:'fruit',name:'Fruit Slash',desc:'Swipe through flying fruit and avoid the bombs.',cat:'skill',label:'Precision',icon:'🍉',bg:'#fff0e8',a:'#ffd3bd',b:'#f8b8a5',how:'Swipe your index finger through fruit. Avoid the dark bombs.'},
+  {id:'racer',name:'Hand Racer',desc:'Steer through traffic and collect the glowing tokens.',cat:'action',label:'Arcade',icon:'🏎️',bg:'#e8f0ff',a:'#c9dcff',b:'#b7c9ed',how:'Move your hand left and right to steer. Pinch and release to shift one lane.'},
+  {id:'space',name:'Space Shooter',desc:'Defend your sector from incoming space invaders.',cat:'action',label:'Shooter',icon:'🚀',bg:'#eeeaff',a:'#d8d0ff',b:'#c6c2ed',how:'Move your hand to aim. Pinch and release to fire.'},
+  {id:'basket',name:'Basket Shot',desc:'Find the angle and flick the ball into the hoop.',cat:'skill',label:'Sports',icon:'🏀',bg:'#fff3e2',a:'#ffdfad',b:'#f3c99a',how:'Move your hand to aim. Pinch and release to shoot.'},
+  {id:'archer',name:'Gesture Archer',desc:'Aim carefully and hit the floating targets.',cat:'skill',label:'Aim',icon:'🏹',bg:'#eaf4ec',a:'#cce5d0',b:'#b7d4c0',how:'Move your index finger to aim. Pinch to release an arrow.'},
+  {id:'bubble',name:'Bubble Pop',desc:'Pop the bubbles before they drift away.',cat:'casual',label:'Casual',icon:'🫧',bg:'#e7f5ff',a:'#c6e9ff',b:'#b5d9f2',how:'Point at a bubble, then pinch and release to pop it.'},
+  {id:'brick',name:'Brick Breaker',desc:'Keep the ball in play and clear every block.',cat:'skill',label:'Classic',icon:'🧱',bg:'#f0edff',a:'#d9d0ff',b:'#c8c0ed',how:'Move your hand left and right to control the paddle. Pinch and release for a quick return.'},
+  {id:'sky',name:'Sky Flyer',desc:'Guide your little flyer through the cloud gates.',cat:'casual',label:'Endless',icon:'🛩️',bg:'#e9f5fa',a:'#cde9f2',b:'#b9d9e8',how:'Move your hand up and down to guide the aircraft. Pinch and release for a short lift.'},
+  {id:'blade',name:'Neon Blade',desc:'Slice the incoming training orbs with quick swipes.',cat:'action',label:'Reflex',icon:'⚔️',bg:'#fcecf1',a:'#f6c9d7',b:'#edb6ca',how:'Swipe quickly across the glowing orbs to slice them.'},
+  {id:'bowling',name:'Hand Bowling',desc:'Line up your throw and knock down the pins.',cat:'casual',label:'Sports',icon:'🎳',bg:'#f2f0e9',a:'#ddd8c8',b:'#cfc9b9',how:'Move to aim, then pinch and release to roll.'}
 ];
 
 const grid=document.querySelector('#game-grid');
@@ -32,6 +32,7 @@ const hctx=handCanvas.getContext('2d');
 const overlay=document.querySelector('#game-overlay');
 const toastEl=document.querySelector('#toast');
 const profileModal=document.querySelector('#profile-modal');
+const profileButton=document.querySelector('#open-profile');
 let current=null, running=false, score=0, bests=loadBests();
 let handLandmarker=null, cameraStream=null, cameraOn=false, hand={x:.5,y:.5,pinch:false,open:false,fist:false,seen:false,swipe:0,action:''}, prevHand=null;
 let cameraStarting=false, cameraCalibrated=false;
@@ -41,6 +42,10 @@ let smoothedHand=null, gestureCandidate='', gestureCandidateFrames=0, stableGest
 let prevTrackedHand=null;
 let calibrationOffset={x:0,y:0};
 let modalOpener=null;
+let profileModalOpener=null;
+let toastTimer=0;
+const pendingScoreSaves=new Map();
+let activeGameRunPromise=Promise.resolve(null);
 let entities=[], particles=[], scorePopups=[], pointerTrail=[], lastTime=0, elapsed=0, spawnTimer=0, raf=0, gestureCooldown=0, gameOver=false;
 let racerLaneOffset=0, skyLift=0;
 
@@ -58,9 +63,8 @@ const profileStorageKey='holo-profile:'+backendUsername;
 let playerProfile=(()=>{try{return JSON.parse(localStorage.getItem(profileStorageKey)||'{}')}catch{return {}}})();
 let authenticatedUser=null;
 function paintProfile(){
-  const button=document.querySelector('#open-profile');
-  button.textContent=authenticatedUser?.displayName||'Sign in';
-  button.style.setProperty('--profile-color',authenticatedUser?.accentColor||'#1769e0');
+  profileButton.textContent=authenticatedUser?.displayName||'Sign in';
+  profileButton.style.setProperty('--profile-color',authenticatedUser?.accentColor||'#1769e0');
 }
 function setAuthMode(mode){
   const login=mode==='login';
@@ -112,39 +116,77 @@ async function loadAccountDashboard(){
 }
 function acceptAuthenticatedUser(user){authenticatedUser=user;showPlayerState();paintProfile();profileModal.classList.remove('hidden');loadAccountDashboard();refreshGlobalLeaderboard()}
 paintProfile();showPlayerState();
-document.querySelector('#open-profile').addEventListener('click',()=>{profileModal.classList.remove('hidden');if(authenticatedUser)loadAccountDashboard();else setAuthMode('login')});
-function closeProfile(){profileModal.classList.add('hidden')}
+function openProfile(opener=profileButton){
+  if(profileModal.classList.contains('hidden'))profileModalOpener=opener;
+  profileModal.classList.remove('hidden');profileModal.setAttribute('aria-hidden','false');profileButton.setAttribute('aria-expanded','true');
+  requestAnimationFrame(()=>profileModal.querySelector('input:not([disabled]),button:not([disabled])')?.focus());
+}
+function closeProfile(){
+  if(profileModal.classList.contains('hidden'))return;
+  profileModal.classList.add('hidden');profileModal.setAttribute('aria-hidden','true');profileButton.setAttribute('aria-expanded','false');
+  const opener=profileModalOpener;profileModalOpener=null;if(opener?.isConnected)opener.focus();
+}
+profileModal.addEventListener('keydown',event=>trapModalFocus(event,profileModal));
+profileButton.addEventListener('click',()=>{openProfile(profileButton);if(authenticatedUser)loadAccountDashboard();else setAuthMode('login')});
 document.querySelector('#close-profile').addEventListener('click',closeProfile);
 profileModal.addEventListener('click',event=>{if(event.target===profileModal)closeProfile()});
 document.querySelector('#show-login').addEventListener('click',()=>setAuthMode('login'));
 document.querySelector('#show-register').addEventListener('click',()=>setAuthMode('register'));
 document.querySelector('#login-form').addEventListener('submit',async event=>{
-  event.preventDefault();const form=event.currentTarget;const status=document.querySelector('#login-status');const submit=form.querySelector('[type=submit]');submit.disabled=true;status.textContent='Signing inâ€¦';
+  event.preventDefault();const form=event.currentTarget;const status=document.querySelector('#login-status');const submit=form.querySelector('[type=submit]');submit.disabled=true;status.textContent='Signing in…';
   try{const response=await apiFetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:form.username.value.trim(),password:form.password.value})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Sign in failed');form.reset();acceptAuthenticatedUser(result.user)}catch(error){status.textContent=error.message||'Could not connect to the account service.'}finally{submit.disabled=false}
 });
 document.querySelector('#register-form').addEventListener('submit',async event=>{
-  event.preventDefault();const form=event.currentTarget;const status=document.querySelector('#register-status');const submit=form.querySelector('[type=submit]');submit.disabled=true;status.textContent='Creating your playerâ€¦';
+  event.preventDefault();const form=event.currentTarget;const status=document.querySelector('#register-status');const submit=form.querySelector('[type=submit]');submit.disabled=true;status.textContent='Creating your player…';
   try{const response=await apiFetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:form.username.value.trim(),password:form.password.value,displayName:form.displayName.value.trim()})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Registration failed');form.reset();acceptAuthenticatedUser(result.user)}catch(error){status.textContent=error.message||'Could not connect to the account service.'}finally{submit.disabled=false}
 });
 document.querySelector('#logout-button').addEventListener('click',async()=>{
-  try{await apiFetch('/api/auth/logout',{method:'POST'})}finally{authenticatedUser=null;showPlayerState();paintProfile();closeProfile();refreshGlobalLeaderboard()}
+  const button=document.querySelector('#logout-button');button.disabled=true;
+  try{
+    const response=await apiFetch('/api/auth/logout',{method:'POST'});
+    let result={};try{result=await response.json()}catch{}
+    if(!response.ok)throw new Error(result.error||`Sign out failed (${response.status})`);
+    authenticatedUser=null;showPlayerState();paintProfile();closeProfile();refreshGlobalLeaderboard();toast('You have signed out.');
+  }catch(error){toast(error.message||'Could not sign out. Please try again.');}
+  finally{button.disabled=false}
 });
 document.querySelector('#profile-form').addEventListener('submit',async event=>{
-  event.preventDefault();const status=document.querySelector('#profile-status');const submit=event.currentTarget.querySelector('[type=submit]');submit.disabled=true;status.textContent='Savingâ€¦';
+  event.preventDefault();const status=document.querySelector('#profile-status');const submit=event.currentTarget.querySelector('[type=submit]');submit.disabled=true;status.textContent='Saving…';
   try{const response=await apiFetch('/api/me/profile',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({displayName:document.querySelector('#profile-name').value.trim(),accentColor:document.querySelector('#profile-color').value})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Profile save failed');authenticatedUser=result.profile;paintProfile();document.querySelector('#account-display-name').textContent=result.profile.displayName;status.textContent='Profile saved.';refreshGlobalLeaderboard()}catch(error){status.textContent=error.message||'Could not save profile.'}finally{submit.disabled=false}
 });
 document.querySelector('#profile-rankings-link').addEventListener('click',closeProfile);
 apiFetch('/api/auth/me',{}).then(async response=>{if(response.ok){const result=await response.json();authenticatedUser=result.user;showPlayerState();paintProfile();loadAccountDashboard();refreshGlobalLeaderboard()}else{showPlayerState();paintProfile()}}).catch(()=>{showPlayerState();paintProfile()});
 
-async function saveGameSession(game, finalScore, durationSeconds) {
-  try {
-    await apiFetch(authenticatedUser?'/api/me/scores':'/api/sessions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({...(authenticatedUser?{}:{username:backendUsername}),gameId:game.id,score:finalScore,durationSeconds})
+async function beginGameRun(game, username) {
+  const response=await apiFetch('/api/game-runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gameId:game.id,...(authenticatedUser?{}:{username})})});
+  let result={};try{result=await response.json()}catch{}
+  if(!response.ok)throw new Error(result.error||`Could not start game run (${response.status})`);
+  return {runId:result.runId,username};
+}
+async function saveGameSession(game, finalScore, durationSeconds, gameRunPromise) {
+  const authenticatedAtSubmit=authenticatedUser?.username||'';
+  const username=backendUsername;
+  let runId;
+  try{const run=await gameRunPromise;if(run?.username===(authenticatedAtSubmit||username))runId=run.runId}catch(error){console.warn('Game run could not be verified',error)}
+  const submission={gameId:game.id,score:finalScore,durationSeconds,clientRequestId:crypto.randomUUID(),...(runId?{runId}:{})};
+  const endpoint=authenticatedAtSubmit?'/api/me/scores':'/api/sessions';
+  const pending={submission,username,authenticatedAtSubmit,gameName:game.name};
+  pending.send=async()=>{
+    const response=await apiFetch(endpoint,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...submission,...(authenticatedAtSubmit?{}:{username})})
     });
+    let result={};try{result=await response.json()}catch{}
+    if(!response.ok)throw new Error(result.error||`Score save failed (${response.status})`);
+    return result;
+  };
+  try {
+    await pending.send();
   } catch (error) {
     console.warn('Backend session save failed', error);
+    pendingScoreSaves.set(submission.clientRequestId,pending);
+    while(pendingScoreSaves.size>10)pendingScoreSaves.delete(pendingScoreSaves.keys().next().value);
+    showScoreSaveRetry(pending);
   }
 }
 
@@ -170,11 +212,26 @@ function getVisionFileset(){
   return {wasmLoaderPath:visionWasmLoader,wasmBinaryPath:visionWasmBinary};
 }
 
-function toast(message){toastEl.textContent=message;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),2300)}
+function toast(message,{persistent=false}={}){
+  clearTimeout(toastTimer);toastEl.classList.remove('interactive');toastEl.replaceChildren(document.createTextNode(message));toastEl.classList.add('show');
+  if(!persistent)toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2800);
+}
+function showScoreSaveRetry(pending){
+  toast(`Could not save ${pending.gameName} score.`,{persistent:true});toastEl.classList.add('interactive');
+  const retry=document.createElement('button');retry.type='button';retry.className='toast-retry';retry.textContent='Retry save';
+  retry.addEventListener('click',async()=>{
+    if(pending.authenticatedAtSubmit&&authenticatedUser?.username!==pending.authenticatedAtSubmit){toast(`Sign in as ${pending.authenticatedAtSubmit} to retry this score.`);return}
+    if(!pending.authenticatedAtSubmit&&authenticatedUser&&authenticatedUser.username!==pending.username){toast('Sign out to retry this guest score.');return}
+    retry.disabled=true;retry.textContent='Saving…';
+    try{await pending.send();pendingScoreSaves.delete(pending.submission.clientRequestId);toast(`${pending.gameName} score saved.`)}
+    catch(error){console.warn('Score retry failed',error);retry.disabled=false;retry.textContent='Retry save';showScoreSaveRetry(pending)}
+  });
+  toastEl.append(' ',retry);
+}
 async function loadLeaderboard(gameId){
   const list=document.querySelector('#leaderboard-list');
   const status=document.querySelector('#leaderboard-status');
-  status.textContent='Loadingâ€¦';list.replaceChildren();
+  status.textContent='Loading…';list.replaceChildren();
   try{
     const response=await apiFetch(`/api/leaderboard/${encodeURIComponent(gameId)}?limit=5`,{});
     if(response.status===401){status.textContent='Sign in to view player rankings';return}
@@ -207,20 +264,20 @@ function rankRow(entry,rank){
 async function refreshGlobalLeaderboard(){
   const list=document.querySelector('#global-board-list'),status=document.querySelector('#global-board-status'),gameId=document.querySelector('#leaderboard-game').value;
   document.querySelector('#global-board-title').textContent=games.find(game=>game.id===gameId)?.name||'All games';
-  list.replaceChildren();status.textContent='Refreshing rankingsâ€¦';
+  list.replaceChildren();status.textContent='Refreshing rankings…';
   try{
     const response=await apiFetch(`/api/leaderboard${gameId?'/'+encodeURIComponent(gameId):''}?limit=100`,{});
     if(response.status===401){status.textContent='Sign in to load the live leaderboard.';return}
     const result=await response.json();if(!response.ok)throw new Error(result.error||'Leaderboard unavailable');
     if(!result.leaderboard.length){status.textContent='No ranked scores yet. Finish a game to claim the first spot.';return}
-    status.textContent=`Showing ${result.leaderboard.length} player${result.leaderboard.length===1?'':'s'} Â· refreshed ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+    status.textContent=`Showing ${result.leaderboard.length} player${result.leaderboard.length===1?'':'s'} ? refreshed ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
     result.leaderboard.forEach((entry,index)=>list.append(rankRow(entry,entry.rank||index+1)));
   }catch(error){status.textContent='Could not reach the leaderboard backend.'}
 }
 async function searchPlayers(event){
   event?.preventDefault();const query=document.querySelector('#player-search').value.trim();const status=document.querySelector('#player-search-status');const list=document.querySelector('#player-search-results');
   if(query.length<2){status.textContent='Enter at least two characters.';return}
-  status.textContent='Searching playersâ€¦';list.replaceChildren();
+  status.textContent='Searching players…';list.replaceChildren();
   try{
     const gameId=document.querySelector('#leaderboard-game').value;
     const url=`/api/players/search?q=${encodeURIComponent(query)}${gameId?'&gameId='+encodeURIComponent(gameId):''}`;
@@ -229,7 +286,7 @@ async function searchPlayers(event){
     if(!response.ok)throw new Error(result.error||'Player search failed');
     if(!result.players.length){status.textContent='No players found.';return}
     status.textContent=`${result.players.length} player${result.players.length===1?'':'s'} found`;
-    result.players.forEach(player=>list.append(rankRow({username:player.username,displayName:player.displayName,accentColor:player.accentColor,score:player.bestScore},player.rank||'â€“')));
+    result.players.forEach(player=>list.append(rankRow({username:player.username,displayName:player.displayName,accentColor:player.accentColor,score:player.bestScore},player.rank||'–')));
   }catch(error){status.textContent='Could not search players right now.'}
 }
 games.forEach(game=>{const option=document.createElement('option');option.value=game.id;option.textContent=game.name;document.querySelector('#leaderboard-game').append(option)});
@@ -253,7 +310,7 @@ function renderGames(filter='all'){
   grid.innerHTML='';
   games.filter(g=>filter==='all'||g.cat===filter).forEach((g,i)=>{
     const card=document.createElement('article');card.className='game-card reveal-ready';card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',`Play ${g.name}`);
-    card.innerHTML=`<div class="game-art" style="--art-bg:${g.bg};--art-a:${g.a};--art-b:${g.b}"><span class="art-number">${String(games.indexOf(g)+1).padStart(2,'0')} / 10</span><span class="art-symbol">${g.icon}</span><span class="play-tag">PLAY â†—</span></div><div class="game-info"><div class="game-title-row"><h3>${g.name}</h3><span class="game-arrow">â†—</span></div><p>${g.desc}</p><div class="game-meta"><span class="category-pill">${g.label}</span><span>Hand controlled</span></div></div>`;
+    card.innerHTML=`<div class="game-art" style="--art-bg:${g.bg};--art-a:${g.a};--art-b:${g.b}"><span class="art-number">${String(games.indexOf(g)+1).padStart(2,'0')} / 10</span><span class="art-symbol">${g.icon}</span><span class="play-tag">PLAY ↗</span></div><div class="game-info"><div class="game-title-row"><h3>${g.name}</h3><span class="game-arrow">↗</span></div><p>${g.desc}</p><div class="game-meta"><span class="category-pill">${g.label}</span><span>Hand controlled</span></div></div>`;
     card.addEventListener('click',()=>openGame(g));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGame(g)}});
     grid.appendChild(card);
     revealObserver?.observe(card);
@@ -306,7 +363,7 @@ if(heroArt&&heroCard&&!window.matchMedia('(prefers-reduced-motion: reduce)').mat
     }
   });
 }
-document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderGames(b.dataset.filter)}));
+document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});renderGames(b.dataset.filter)}));
 
 function openGame(g){
   modalOpener=document.activeElement;
@@ -316,7 +373,7 @@ function openGame(g){
   document.querySelector('#game-instructions').textContent=g.how;
   document.querySelector('#overlay-title').textContent='Ready when you are.';
   document.querySelector('#overlay-copy').textContent=cameraOn?'Move your hand into view, then start playing.':'Enable the camera for hand control, or use your mouse/touch.';
-  document.querySelector('#start-game').innerHTML='Start game <span>â†’</span>';
+  document.querySelector('#start-game').innerHTML='Start game <span>→</span>';
   document.querySelector('#allow-camera').classList.add('hidden');
   document.querySelector('#calibrate-overlay').classList.add('hidden');
   document.querySelector('#start-game').classList.remove('hidden');
@@ -355,15 +412,17 @@ function startGame(){
   if(!current)return;
   cancelAnimationFrame(raf);
   running=true;gameOver=false;elapsed=0;score=0;entities=[];particles=[];scorePopups=[];pointerTrail=[];spawnTimer=0;gestureCooldown=0;racerLaneOffset=0;skyLift=0;hand.action='';prevHand={...hand};mouse.clicked=false;mouse.prevX=mouse.x;mouse.prevY=mouse.y;updateStats();
+  activeGameRunPromise=beginGameRun(current,authenticatedUser?.username||backendUsername).catch(error=>{console.warn('Game run could not be verified',error);return null});
   overlay.classList.add('hidden');spawn();lastTime=performance.now();raf=requestAnimationFrame(loop);
 }
 function endGame(){
   running=false;gameOver=true;stopCamera();overlay.classList.remove('hidden');
   document.querySelector('#overlay-title').textContent='Nice playing.';
   document.querySelector('#overlay-copy').textContent=`You scored ${score}. Your best is ${bests[current.id]||score}.`;
-  document.querySelector('#start-game').innerHTML='Play again <span>â†’</span>';
+  document.querySelector('#start-game').innerHTML='Play again <span>→</span>';
   const finishedGameId=current.id;
-  saveGameSession(current, score, Math.round(elapsed)).then(()=>{if(current?.id===finishedGameId)loadLeaderboard(finishedGameId);refreshGlobalLeaderboard();if(authenticatedUser&&!profileModal.classList.contains('hidden'))loadAccountDashboard()});
+  const finishedRun=activeGameRunPromise;
+  saveGameSession(current, score, Math.round(elapsed),finishedRun).then(()=>{if(current?.id===finishedGameId)loadLeaderboard(finishedGameId);refreshGlobalLeaderboard();if(authenticatedUser&&!profileModal.classList.contains('hidden'))loadAccountDashboard()});
   drawScene(0);
 }
 
@@ -585,16 +644,16 @@ function drawScene(){
       ctx.strokeStyle='#7ba9bf';ctx.lineWidth=16+Math.sin(elapsed*5)*2;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.stroke();
       ctx.strokeStyle='#ffffff99';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r-11,0,Math.PI*2);ctx.stroke();
     });
-    ctx.font='40px sans-serif';ctx.fillText('ðŸ›©ï¸',w*.25,p.y);
+    ctx.font='40px sans-serif';ctx.fillText('🛩️',w*.25,p.y);
   }else if(current?.id==='basket'){
     const hoop=entities.find(e=>e.type==='hoop'),hoopX=hoop?.x||w*.68,hoopY=hoop?.y||h*.33;
     ctx.strokeStyle='#8c929d';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(hoopX,hoopY-h*.2);ctx.lineTo(hoopX,hoopY);ctx.stroke();
     ctx.strokeStyle='#d98c3c';ctx.lineWidth=8;ctx.beginPath();ctx.ellipse(hoopX,hoopY,42,12,0,0,Math.PI*2);ctx.stroke();
     if(running){ctx.save();ctx.setLineDash([5,8]);ctx.strokeStyle='#d98c3c77';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.22,h*.82);ctx.quadraticCurveTo(p.x,p.y+60,p.x,p.y);ctx.stroke();ctx.restore()}
     entities.filter(e=>e.type==='basketball').forEach(ball=>{
-      ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(ball.rotation);ctx.font='34px sans-serif';ctx.textAlign='center';ctx.fillText('ðŸ€',0,12);ctx.restore();
+      ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(ball.rotation);ctx.font='34px sans-serif';ctx.textAlign='center';ctx.fillText('🏀',0,12);ctx.restore();
     });
-    if(!entities.some(e=>e.type==='basketball')){ctx.font='34px sans-serif';ctx.textAlign='center';ctx.fillText('ðŸ€',w*.22,h*.84)}
+    if(!entities.some(e=>e.type==='basketball')){ctx.font='34px sans-serif';ctx.textAlign='center';ctx.fillText('🏀',w*.22,h*.84)}
   }else if(current?.id==='bowling'){
     ctx.fillStyle='#e6e1d7';ctx.beginPath();ctx.moveTo(w*.35,0);ctx.lineTo(w*.82,0);ctx.lineTo(w*.95,h);ctx.lineTo(w*.05,h);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(w*.5,0);ctx.lineTo(w*.5,h);ctx.stroke();
@@ -603,13 +662,13 @@ function drawScene(){
   }else if(current?.id==='archer'){
     const launchX=72,launchY=h-66;
     if(running){ctx.save();ctx.setLineDash([4,8]);ctx.strokeStyle='#6fae8366';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(launchX,launchY);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore()}
-    ctx.font='48px sans-serif';ctx.fillText('ðŸ¹',launchX-25,launchY+12);
+    ctx.font='48px sans-serif';ctx.fillText('🏹',launchX-25,launchY+12);
     entities.filter(e=>e.type==='target').forEach(e=>{ctx.save();ctx.translate(e.x,e.y);ctx.scale(1+Math.sin(elapsed*4)*.06,1+Math.sin(elapsed*4)*.06);drawTarget(0,0,e.r);ctx.restore()});
     entities.filter(e=>e.type==='arrow').forEach(arrow=>drawArrow(arrow));
   }else if(current?.id==='space'){
-    ctx.font='42px sans-serif';ctx.fillText('ðŸš€',p.x-20,h-55);
+    ctx.font='42px sans-serif';ctx.fillText('🚀',p.x-20,h-55);
     entities.filter(e=>e.type==='shot').forEach(shot=>{ctx.shadowColor='#8a83ee';ctx.shadowBlur=14;ctx.fillStyle='#a9a2ff';roundRect(shot.x-3,shot.y-13,6,24,3,true);ctx.shadowBlur=0});
-    entities.filter(e=>e.type==='enemy').forEach(e=>{ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.sin(e.life*.08)*.12);ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText('ðŸ‘¾',0,12);ctx.restore()});
+    entities.filter(e=>e.type==='enemy').forEach(e=>{ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.sin(e.life*.08)*.12);ctx.font='32px sans-serif';ctx.textAlign='center';ctx.fillText('👾',0,12);ctx.restore()});
   }else if(current?.id==='bubble'){
     entities.filter(e=>e.type==='bubble').forEach(e=>{
       const scale=1+Math.sin(e.life*.08)*.06;
@@ -621,7 +680,7 @@ function drawScene(){
     entities.forEach(e=>{
       ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.sin(e.life*.12)*.18);ctx.font=`${e.r*2}px sans-serif`;ctx.textAlign='center';
       ctx.shadowColor=e.type==='bad'?'#222':'#f0a160';ctx.shadowBlur=10;
-      ctx.fillText(e.type==='bad'?'ðŸ’£':current.id==='fruit'?['ðŸ‰','ðŸŠ','ðŸŽ','ðŸ'][Math.floor(e.life/10)%4]:'ðŸ”®',0,e.r*.55);ctx.restore();
+      ctx.fillText(e.type==='bad'?'💣':current.id==='fruit'?['🍉','🍊','🍎','🍍'][Math.floor(e.life/10)%4]:'🔮',0,e.r*.55);ctx.restore();
     });
   }
   particles.forEach(a=>{
@@ -699,7 +758,7 @@ async function enableCamera(){
     if(!navigator.mediaDevices?.getUserMedia){
       throw new CameraSetupError('media-api');
     }
-    document.querySelector('#camera-state').textContent='Requesting cameraâ€¦';
+    document.querySelector('#camera-state').textContent='Requesting camera…';
     try{
       cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false});
     }catch(constraintError){
@@ -709,7 +768,7 @@ async function enableCamera(){
     video.srcObject=cameraStream;await video.play();
     document.querySelector('#camera-preview').classList.remove('hidden');
     if(!handLandmarker){
-      document.querySelector('#camera-state').textContent='Loading hand trackingâ€¦';
+      document.querySelector('#camera-state').textContent='Loading hand tracking…';
       const vision=getVisionFileset();
       const baseOptions={modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'};
       try{
@@ -719,7 +778,7 @@ async function enableCamera(){
         handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{...baseOptions,delegate:'CPU'},runningMode:'VIDEO',numHands:1});
       }
     }
-    cameraOn=true;cameraCalibrated=false;calibrationOffset={x:0,y:0};trackingSensitivityControl.classList.remove('hidden');document.querySelector('#camera-state').textContent='Camera on Â· looking for hand';document.querySelector('#gesture-status').textContent='LOOKING FOR HAND';document.querySelector('#camera-dot').classList.add('on');document.querySelector('#camera-toggle').textContent='Disable camera';document.querySelector('#open-camera').style.color='#1769e0';document.querySelector('#calibrate-camera').classList.remove('hidden');toast('Front camera connected. Show one hand.');
+    cameraOn=true;cameraCalibrated=false;calibrationOffset={x:0,y:0};trackingSensitivityControl.classList.remove('hidden');document.querySelector('#camera-state').textContent='Camera on · looking for hand';document.querySelector('#gesture-status').textContent='LOOKING FOR HAND';document.querySelector('#camera-dot').classList.add('on');document.querySelector('#camera-toggle').textContent='Disable camera';document.querySelector('#open-camera').style.color='#1769e0';document.querySelector('#calibrate-camera').classList.remove('hidden');toast('Front camera connected. Show one hand.');
     cameraStream.getVideoTracks().forEach(track=>track.addEventListener('ended',()=>{if(cameraOn){stopCamera();toast('Camera disconnected. You can continue with touch or mouse.')}}));
     if(current){
       document.querySelector('#allow-camera').classList.add('hidden');
@@ -755,8 +814,8 @@ function calibrateCamera(){
   prevTrackedHand={x:.5,y:.5};
   prevHand={...hand,x:.5,y:.5,swipe:0};
   cameraCalibrated=true;
-  document.querySelector('#camera-state').textContent='Hand calibrated Â· ready';
-  document.querySelector('#overlay-title').textContent='Youâ€™re ready to play.';
+  document.querySelector('#camera-state').textContent='Hand calibrated · ready';
+  document.querySelector('#overlay-title').textContent='You’re ready to play.';
   document.querySelector('#overlay-copy').textContent='Move your hand left, right, up and down to control the game. Pinch, open your palm or make a fist for game actions.';
   document.querySelector('#calibrate-overlay').classList.add('hidden');
   document.querySelector('#start-game').classList.remove('hidden');
@@ -812,18 +871,19 @@ function trackHands(){
       document.querySelector('#camera-state').textContent='Hand tracking active';
       lm.forEach((pt,i)=>{hctx.fillStyle=[4,8,12,16,20].includes(i)?'#1769e0':'#fff';hctx.beginPath();hctx.arc((1-pt.x)*320,pt.y*240,3,0,7);hctx.fill()});
       hctx.strokeStyle='#4b94e8';hctx.lineWidth=2;for(const chain of [[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20],[5,9,13,17]]){hctx.beginPath();chain.forEach((n,i)=>{const pt=lm[n];if(i===0)hctx.moveTo((1-pt.x)*320,pt.y*240);else hctx.lineTo((1-pt.x)*320,pt.y*240)});hctx.stroke()}
-    }else{hand.seen=false;hand.swipe=0;hand.action='';prevTrackedHand=null;gestureCandidate='';gestureCandidateFrames=0;stableGesture='';document.querySelector('#camera-state').textContent='Camera on Â· looking for hand';document.querySelector('#gesture-status').textContent='LOOKING FOR HAND'}
+    }else{hand.seen=false;hand.swipe=0;hand.action='';prevTrackedHand=null;gestureCandidate='';gestureCandidateFrames=0;stableGesture='';document.querySelector('#camera-state').textContent='Camera on · looking for hand';document.querySelector('#gesture-status').textContent='LOOKING FOR HAND'}
   }
   handTrackingFrame=requestAnimationFrame(trackHands);
 }
-modal.addEventListener('keydown',event=>{
+function trapModalFocus(event,container){
   if(event.key!=='Tab')return;
-  const focusable=[...modal.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+  const focusable=[...container.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
     .filter(element=>element.getClientRects().length>0&&!element.closest('.hidden'));
-  if(!focusable.length){event.preventDefault();modal.focus();return}
+  if(!focusable.length){event.preventDefault();container.focus();return}
   const first=focusable[0],last=focusable[focusable.length-1];
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
-});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden'))closeGame()});
+}
+modal.addEventListener('keydown',event=>trapModalFocus(event,modal));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!profileModal.classList.contains('hidden'))closeProfile();else if(!modal.classList.contains('hidden'))closeGame()});
 window.addEventListener('beforeunload',()=>{stopCamera();handLandmarker?.close();handLandmarker=null});

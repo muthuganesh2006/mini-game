@@ -1,179 +1,39 @@
 import express from 'express';
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHash } from 'node:crypto';
-import { promisify } from 'node:util';
-import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MongoClient } from 'mongodb';
+import { createDataStore } from './backend/repositories/data-store.js';
+import { gameIds, normalizeUsername, validAccent, validClientRequestId, validGameRunId, validUsername, validatePassword, validateScorePayload } from './backend/validation.js';
+import { cookieOptions, cookieToken, hashPassword, hashToken, passwordMatches, publicProfile, sessionCookie, sessionLifetimeMs, tokenMatches } from './backend/security.js';
+import { createSessionMiddleware, requireAdmin, requireAuth } from './backend/middleware/authentication.js';
+import { createCorsMiddleware } from './backend/middleware/cors.js';
+import { createErrorHandler, notFoundHandler } from './backend/middleware/errors.js';
+import { createAuthRateLimiter } from './backend/middleware/rate-limit.js';
 
-const scrypt = promisify(scryptCallback);
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.HOLOVERSE_DATA_FILE || path.join(root, 'data', 'game-data.json');
-const dataDir = path.dirname(dataFile);
 const port = Number(process.env.PORT || 3001);
 const mongoUri = process.env.MONGODB_URI;
 if (process.env.NODE_ENV === 'production' && !mongoUri) throw new Error('MONGODB_URI is required in production');
 const mongoClient = mongoUri ? new MongoClient(mongoUri) : null;
 const mongoDatabaseName = process.env.MONGODB_DB || 'holoverse';
-const sessionCookie = 'holo_session';
-const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
-const gameIds = new Set(['fruit', 'racer', 'space', 'basket', 'archer', 'bubble', 'brick', 'sky', 'blade', 'bowling']);
-const loginAttempts = new Map();
 const configuredAdminUsername = normalizeUsername(process.env.ADMIN_USERNAME || '');
 const configuredAdminPassword = process.env.ADMIN_PASSWORD || '';
 const configuredAdminPasswordHash = configuredAdminPassword ? hashPassword(configuredAdminPassword) : Promise.resolve(null);
-const dataSnapshots = new WeakMap();
-let mongoReadyPromise = null;
+const store = createDataStore({ mongoClient, mongoDatabaseName, dataFile, publicProfile });
+const { readData, writeData, ensureMongoReady, getMongoCollections } = store;
 
-const emptyData = () => ({ profiles: {}, sessions: [], authUsers: {}, authSessions: [] });
-function normalizeData(data = {}) {
-  return { ...emptyData(), ...data, profiles: data.profiles || {}, sessions: data.sessions || [], authUsers: data.authUsers || {}, authSessions: data.authSessions || [] };
-}
-
-async function readFileData() {
-  try { return normalizeData(JSON.parse(await readFile(dataFile, 'utf8'))); }
-  catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; return emptyData(); }
-}
-function cloneData(data) { return structuredClone(normalizeData(data)); }
-function getMongoCollections() {
-  const db = mongoClient.db(mongoDatabaseName);
-  return { db, users: db.collection('users'), scores: db.collection('gameScores'), sessions: db.collection('gameSessions'), stats: db.collection('playerStats'), legacy: db.collection('appState'), meta: db.collection('schemaMeta') };
-}
-function userDocument(username, data) {
-  const profile = data.profiles[username] || { username, createdAt: new Date().toISOString(), displayName: username, accentColor: '#1769e0' };
-  const authSession = data.authSessions.filter(item => item.username === username).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0] || null;
-  return { _id: username, username, profile: publicProfile(profile), authUser: data.authUsers[username] || null, authSession };
-}
-async function ensureMongoReady() {
-  if (!mongoReadyPromise) mongoReadyPromise = (async () => {
-    await mongoClient.connect();
-    const { users, scores, sessions, stats, legacy, meta } = getMongoCollections();
-    await Promise.all([
-      users.createIndex({ username: 1 }, { unique: true, name: 'users_username_unique' }),
-      users.createIndex({ 'authUser.role': 1, 'authUser.status': 1 }, { name: 'users_role_status' }),
-      users.createIndex({ 'authSession.tokenHash': 1 }, { sparse: true, name: 'users_session_token' }),
-      scores.createIndex({ score: -1, completedAt: 1 }, { name: 'scores_global_leaderboard' }),
-      scores.createIndex({ gameId: 1, score: -1, completedAt: 1 }, { name: 'scores_game_leaderboard' }),
-      scores.createIndex({ username: 1, completedAt: -1 }, { name: 'scores_player_history' }),
-      scores.createIndex({ sessionId: 1 }, { unique: true, name: 'scores_session_unique' }),
-      sessions.createIndex({ username: 1, completedAt: -1 }, { name: 'sessions_player_history' }),
-      sessions.createIndex({ sessionId: 1 }, { unique: true, name: 'sessions_id_unique' }),
-      stats.createIndex({ username: 1 }, { unique: true, name: 'stats_username_unique' })
-    ]);
-    const marker = await meta.findOne({ _id: 'collections-v1' });
-    if (!marker) {
-      const old = await legacy.findOne({ _id: 'game-data' });
-      if (old) {
-        const data = normalizeData(old);
-        const usernames = new Set([...Object.keys(data.profiles), ...Object.keys(data.authUsers)]);
-        if (usernames.size) await users.bulkWrite([...usernames].map(username => ({ replaceOne: { filter: { _id: username }, replacement: userDocument(username, data), upsert: true } })), { ordered: false });
-        if (data.sessions.length) {
-          const records = data.sessions.map(item => ({ sessionId: item.id, username: item.username, gameId: item.gameId, score: item.score, durationSeconds: item.durationSeconds || 0, completedAt: item.completedAt, ranked: Boolean(data.authUsers[item.username]) }));
-          await sessions.bulkWrite(records.map(record => ({ replaceOne: { filter: { sessionId: record.sessionId }, replacement: record, upsert: true } })), { ordered: false });
-          await scores.bulkWrite(records.map(record => ({ replaceOne: { filter: { sessionId: record.sessionId }, replacement: record, upsert: true } })), { ordered: false });
-          const aggregate = new Map();
-          for (const item of records) {
-            const current = aggregate.get(item.username) || { username: item.username, gamesPlayed: 0, totalScore: 0, bestScore: 0, totalDurationSeconds: 0, byGame: {} };
-            const game = current.byGame[item.gameId] || { gamesPlayed: 0, totalScore: 0, bestScore: 0 };
-            current.gamesPlayed++;current.totalScore += item.score;current.bestScore = Math.max(current.bestScore, item.score);current.totalDurationSeconds += item.durationSeconds;
-            game.gamesPlayed++;game.totalScore += item.score;game.bestScore = Math.max(game.bestScore, item.score);current.byGame[item.gameId] = game;aggregate.set(item.username, current);
-          }
-          if (aggregate.size) await stats.bulkWrite([...aggregate.values()].map(record => ({ replaceOne: { filter: { username: record.username }, replacement: record, upsert: true } })), { ordered: false });
-        }
-      }
-      await meta.updateOne({ _id: 'collections-v1' }, { $setOnInsert: { migratedAt: new Date().toISOString() } }, { upsert: true });
-    }
-  })().catch(error => { mongoReadyPromise = null; throw error; });
-  return mongoReadyPromise;
-}
-async function readData() {
-  if (mongoClient) {
-    await ensureMongoReady();
-    const { users, sessions } = getMongoCollections();
-    const [userDocs, sessionDocs] = await Promise.all([users.find({}).toArray(), sessions.find({}).toArray()]);
-    const data = emptyData();
-    for (const document of userDocs) {
-      data.profiles[document.username] = document.profile || { username: document.username, displayName: document.username, accentColor: '#1769e0' };
-      if (document.authUser) data.authUsers[document.username] = document.authUser;
-      if (document.authSession) data.authSessions.push(document.authSession);
-    }
-    data.sessions = sessionDocs.map(({ _id, sessionId, ...item }) => ({ id: sessionId, ...item }));
-    dataSnapshots.set(data, cloneData(data));
-    return data;
-  }
-  await mkdir(dataDir, { recursive: true });
-  return readFileData();
-}
-async function writeData(data) {
-  const normalized = normalizeData(data);
-  if (mongoClient) {
-    await ensureMongoReady();
-    const baseline = dataSnapshots.get(data) || emptyData();
-    const { users, scores, sessions, stats } = getMongoCollections();
-    const usernames = new Set([...Object.keys(baseline.profiles), ...Object.keys(normalized.profiles), ...Object.keys(baseline.authUsers), ...Object.keys(normalized.authUsers)]);
-    const changedUsers = [...usernames].filter(username => JSON.stringify(baseline.profiles[username]) !== JSON.stringify(normalized.profiles[username]) || JSON.stringify(baseline.authUsers[username]) !== JSON.stringify(normalized.authUsers[username]) || JSON.stringify(baseline.authSessions.filter(item => item.username === username)) !== JSON.stringify(normalized.authSessions.filter(item => item.username === username)));
-    const oldSessionIds = new Set(baseline.sessions.map(item => item.id));
-    const newSessions = normalized.sessions.filter(item => !oldSessionIds.has(item.id));
-    const mongoSession = mongoClient.startSession();
-    try {
-      await mongoSession.withTransaction(async () => {
-        for (const username of changedUsers) {
-          if (!normalized.profiles[username] && !normalized.authUsers[username]) await users.deleteOne({ _id: username }, { session: mongoSession });
-          else await users.replaceOne({ _id: username }, userDocument(username, normalized), { upsert: true, session: mongoSession });
-        }
-        for (const item of newSessions) {
-          const record = { sessionId: item.id, username: item.username, gameId: item.gameId, score: item.score, durationSeconds: item.durationSeconds || 0, completedAt: item.completedAt, ranked: Boolean(normalized.authUsers[item.username]) };
-          await sessions.insertOne(record, { session: mongoSession });
-          await scores.insertOne(record, { session: mongoSession });
-          const byGame = `byGame.${item.gameId}`;
-          await stats.updateOne({ username: item.username }, { $setOnInsert: { username: item.username }, $inc: { gamesPlayed: 1, totalScore: item.score, totalDurationSeconds: record.durationSeconds, [`${byGame}.gamesPlayed`]: 1, [`${byGame}.totalScore`]: item.score }, $max: { bestScore: item.score, [`${byGame}.bestScore`]: item.score } }, { upsert: true, session: mongoSession });
-        }
-      });
-    } finally { await mongoSession.endSession(); }
-    dataSnapshots.set(data, cloneData(normalized));
-    return;
-  }
-  await mkdir(dataDir, { recursive: true });
-  const temporary = `${dataFile}.tmp`;
-  await writeFile(temporary, JSON.stringify(normalized, null, 2), { mode: 0o600 });
-  await rename(temporary, dataFile);
-}
-
-function publicProfile(profile) {
-  const { passwordHash, ...safe } = profile;
-  return safe;
-}
-function normalizeUsername(value) { return typeof value === 'string' ? value.trim().toLowerCase() : ''; }
-function validUsername(value) { return /^[a-z0-9_-]{3,32}$/.test(value); }
-function validatePassword(value) { return typeof value === 'string' && value.length >= 10 && value.length <= 128; }
-function validAccent(value) { return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value); }
-function hashToken(token) { return createHash('sha256').update(token).digest('hex'); }
-function tokenMatches(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-  return timingSafeEqual(Buffer.from(a), Buffer.from(b));
-}
-async function hashPassword(password, salt = randomBytes(16).toString('hex')) {
-  const derived = await scrypt(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-  return { salt, hash: Buffer.from(derived).toString('hex') };
-}
-async function passwordMatches(password, stored) {
-  if (!stored?.salt || !stored?.hash || !/^[a-f\d]{128}$/i.test(stored.hash)) return false;
-  const candidate = await hashPassword(password, stored.salt);
-  return tokenMatches(candidate.hash, stored.hash);
-}
-function cookieOptions() {
-  const production = process.env.NODE_ENV === 'production';
-  return { httpOnly: true, secure: production, sameSite: production ? 'none' : 'strict', path: '/', maxAge: sessionLifetimeMs };
-}
-function cookieToken(req) {
-  const cookieHeader = req.headers.cookie || '';
-  const match = cookieHeader.match(/(?:^|;\s*)holo_session=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : '';
-}
 function profileFor(data, username) {
   return data.profiles[username] || { username, createdAt: new Date().toISOString(), displayName: username, accentColor: '#1769e0' };
 }
-
+function sessionResponse(item) {
+  const { _id, sessionId, ...session } = item;
+  return { ...session, id: sessionId || item.id };
+}
+function sameClientSubmission(existing, { username, gameId, score, durationSeconds }) {
+  return existing.username === username && existing.gameId === gameId && existing.score === score && existing.durationSeconds === Math.round(durationSeconds);
+}
 async function syncToGitHub(data) {
   const token = process.env.GITHUB_TOKEN;
   const repository = process.env.GITHUB_REPOSITORY;
@@ -201,63 +61,18 @@ async function syncToGitHub(data) {
 
 const app = express();
 app.disable('x-powered-by');
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? (process.env.NODE_ENV === 'production' ? 1 : 0));
+if (!Number.isInteger(trustProxyHops) || trustProxyHops < 0 || trustProxyHops > 4) throw new Error('TRUST_PROXY_HOPS must be an integer from 0 to 4');
+app.set('trust proxy', trustProxyHops || false);
 const configuredOrigins = (process.env.CORS_ORIGINS || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173,http://127.0.0.1:5173'))
-  .split(',').map(value => value.trim()).filter(Boolean).map(value => new URL(value).origin);
-app.use((req, res, next) => {
-  const origin = req.get('origin');
-  if (!origin) return next();
-  if (!configuredOrigins.includes(origin)) return res.status(403).json({ error: 'Origin is not allowed' });
-  res.set('Access-Control-Allow-Origin', origin);
-  res.set('Access-Control-Allow-Credentials', 'true');
-  res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
-  res.set('Access-Control-Allow-Headers', 'Content-Type');
-  res.vary('Origin');
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
-});
+  .split(',').map(value => value.trim()).filter(Boolean);
+app.use(createCorsMiddleware(configuredOrigins));
 app.use(express.json({ limit: '32kb', strict: true }));
-app.use(async (req, res, next) => {
-  try {
-    const token = cookieToken(req);
-    if (token) {
-      const tokenHash = hashToken(token);
-      if (mongoClient) {
-        await ensureMongoReady();
-        const user = await getMongoCollections().users.findOne({ 'authSession.tokenHash': tokenHash, 'authSession.expiresAt': { $gt: new Date().toISOString() } });
-        if (user?.authUser && user.authUser.status !== 'disabled') req.auth = { username: user.username, sessionId: user.authSession.id, role: user.authUser.role || 'player' };
-      } else {
-        const data = await readData();
-        const session = data.authSessions.find(item => tokenMatches(item.tokenHash, tokenHash) && Date.parse(item.expiresAt) > Date.now());
-        if (session && data.authUsers[session.username] && data.authUsers[session.username].status !== 'disabled') req.auth = { username: session.username, sessionId: session.id, role: data.authUsers[session.username].role || 'player' };
-      }
-    }
-    next();
-  } catch (error) { next(error); }
-});
-
-function requireAuth(req, res, next) {
-  if (!req.auth) return res.status(401).json({ error: 'Authentication required' });
-  next();
-}
+app.use(createSessionMiddleware({ mongoClient, store, readData }));
 function currentUsername(req, bodyUsername) {
   return req.auth ? req.auth.username : normalizeUsername(bodyUsername);
 }
-function limitAuthAttempts(req, res, next) {
-  const key = req.ip || req.socket.remoteAddress || 'unknown';
-  const now = Date.now();
-  let record = loginAttempts.get(key);
-  if (!record || now - record.startedAt > 15 * 60 * 1000) record = { startedAt: now, count: 0 };
-  if (record.count >= 12) return res.status(429).json({ error: 'Too many authentication attempts. Try again later.' });
-  record.count++;
-  loginAttempts.set(key, record);
-  next();
-}
-function requireAdmin(req, res, next) {
-  if (!req.auth) return res.status(401).json({ error: 'Admin sign in required' });
-  if (req.auth.role !== 'admin') return res.status(403).json({ error: 'Admin role required' });
-  next();
-}
-
+const limitAuthAttempts = createAuthRateLimiter({ mongoClient, store });
 app.get('/api/health', async (req, res) => {
   if (mongoClient) {
     await ensureMongoReady();
@@ -275,36 +90,39 @@ app.post('/api/auth/register', limitAuthAttempts, async (req, res) => {
   const displayName = typeof body.displayName === 'string' && body.displayName.trim() ? body.displayName.trim().slice(0, 32) : username;
   const accentColor = body.accentColor ?? '#1769e0';
   if (!validAccent(accentColor)) return res.status(400).json({ error: 'accentColor must be a six-digit hex color' });
-  const data = await readData();
-  if (data.authUsers[username]) return res.status(409).json({ error: 'Username is already registered' });
+  const data = mongoClient ? null : await readData();
+  if (mongoClient ? (await store.findUser(username))?.authUser : data.authUsers[username]) return res.status(409).json({ error: 'Username is already registered' });
   const passwordHash = await hashPassword(password);
   const now = new Date().toISOString();
-  data.authUsers[username] = { username, passwordHash, role: 'player', status: 'active', createdAt: now };
-  data.profiles[username] = { ...profileFor(data, username), username, displayName, accentColor, createdAt: now };
-  await writeData(data);
+  const profile = { ...(data ? profileFor(data, username) : {}), username, displayName, accentColor, createdAt: now };
+  const authUser = { username, passwordHash, role: 'player', status: 'active', createdAt: now };
   const token = randomBytes(32).toString('base64url');
   const session = { id: randomBytes(16).toString('hex'), username, tokenHash: hashToken(token), createdAt: now, expiresAt: new Date(Date.now() + sessionLifetimeMs).toISOString() };
-  data.authSessions.push(session);
-  await writeData(data);
+  if (mongoClient) {
+    try { await store.createUser({ _id: username, username, profile, authUser, authSession: session }); }
+    catch (error) { if (error.code === 11000) return res.status(409).json({ error: 'Username is already registered' }); throw error; }
+  } else {
+    data.authUsers[username] = authUser;data.profiles[username] = profile;data.authSessions.push(session);await writeData(data);
+  }
   res.cookie(sessionCookie, token, cookieOptions());
-  return res.status(201).json({ user: publicProfile(data.profiles[username]) });
+  return res.status(201).json({ user: publicProfile(profile) });
 });
 
 app.post('/api/auth/login', limitAuthAttempts, async (req, res) => {
   const username = normalizeUsername(req.body?.username);
   const password = req.body?.password;
   if (!validUsername(username) || typeof password !== 'string' || password.length > 128) return res.status(400).json({ error: 'Valid username and password are required' });
-  const data = await readData();
-  const user = data.authUsers[username];
+  const data = mongoClient ? null : await readData();
+  const mongoUser = mongoClient ? await store.findUser(username) : null;
+  const user = mongoClient ? mongoUser?.authUser : data.authUsers[username];
   if (!user || user.status === 'disabled' || !(await passwordMatches(password, user.passwordHash))) return res.status(401).json({ error: 'Invalid username or password' });
   const token = randomBytes(32).toString('base64url');
   const now = new Date().toISOString();
   const session = { id: randomBytes(16).toString('hex'), username, tokenHash: hashToken(token), createdAt: now, expiresAt: new Date(Date.now() + sessionLifetimeMs).toISOString() };
-  data.authSessions = data.authSessions.filter(item => item.username !== username && Date.parse(item.expiresAt) > Date.now());
-  data.authSessions.push(session);
-  await writeData(data);
+  if (mongoClient) await store.setAuthSession(username, session);
+  else { data.authSessions = data.authSessions.filter(item => item.username !== username && Date.parse(item.expiresAt) > Date.now());data.authSessions.push(session);await writeData(data); }
   res.cookie(sessionCookie, token, cookieOptions());
-  return res.json({ user: publicProfile(profileFor(data, username)) });
+  return res.json({ user: publicProfile(mongoUser?.profile || profileFor(data, username)) });
 });
 
 app.post('/api/admin/auth/login', limitAuthAttempts, async (req, res) => {
@@ -314,53 +132,57 @@ app.post('/api/admin/auth/login', limitAuthAttempts, async (req, res) => {
   if (username !== configuredAdminUsername || typeof password !== 'string' || password.length > 128) return res.status(401).json({ error: 'Invalid admin credentials' });
   const adminHash = await configuredAdminPasswordHash;
   if (!(await passwordMatches(password, adminHash))) return res.status(401).json({ error: 'Invalid admin credentials' });
-  const data = await readData();
+  const data = mongoClient ? null : await readData();
+  const mongoUser = mongoClient ? await store.findUser(username) : null;
   const now = new Date().toISOString();
-  data.authUsers[username] = { username, passwordHash: adminHash, role: 'admin', status: 'active', createdAt: data.authUsers[username]?.createdAt || now };
-  data.profiles[username] ||= { username, displayName: 'HOLOVERSE Admin', accentColor: '#4338ca', createdAt: now };
+  const authUser = { username, passwordHash: adminHash, role: 'admin', status: 'active', createdAt: mongoUser?.authUser?.createdAt || data?.authUsers[username]?.createdAt || now };
+  const profile = mongoUser?.profile || data?.profiles[username] || { username, displayName: 'HOLOVERSE Admin', accentColor: '#4338ca', createdAt: now };
   const token = randomBytes(32).toString('base64url');
   const session = { id: randomBytes(16).toString('hex'), username, tokenHash: hashToken(token), createdAt: now, expiresAt: new Date(Date.now() + sessionLifetimeMs).toISOString() };
-  data.authSessions = data.authSessions.filter(item => item.username !== username && Date.parse(item.expiresAt) > Date.now());
-  data.authSessions.push(session);
-  await writeData(data);
+  if (mongoClient) await store.replaceUser(username, { _id: username, username, profile, authUser, authSession: session });
+  else { data.authUsers[username] = authUser;data.profiles[username] ||= profile;data.authSessions = data.authSessions.filter(item => item.username !== username && Date.parse(item.expiresAt) > Date.now());data.authSessions.push(session);await writeData(data); }
   res.cookie(sessionCookie, token, cookieOptions());
-  return res.json({ user: { ...publicProfile(data.profiles[username]), role: 'admin' } });
+  return res.json({ user: { ...publicProfile(profile), role: 'admin' } });
 });
 app.get('/api/admin/auth/me', requireAdmin, async (req, res) => {
-  const data = await readData();
-  return res.json({ user: { ...publicProfile(profileFor(data, req.auth.username)), role: 'admin' } });
+  const profile = mongoClient ? (await store.findUser(req.auth.username))?.profile : profileFor(await readData(), req.auth.username);
+  return res.json({ user: { ...publicProfile(profile || { username: req.auth.username }), role: 'admin' } });
 });
 
 app.post('/api/auth/logout', async (req, res) => {
   const token = cookieToken(req);
   if (token) {
-    const data = await readData();
     const tokenHash = hashToken(token);
-    data.authSessions = data.authSessions.filter(item => !tokenMatches(item.tokenHash, tokenHash));
-    await writeData(data);
+    if (mongoClient) await store.clearAuthSession(tokenHash);
+    else { const data = await readData();data.authSessions = data.authSessions.filter(item => !tokenMatches(item.tokenHash, tokenHash));await writeData(data); }
   }
   res.clearCookie(sessionCookie, { ...cookieOptions(), maxAge: undefined });
   return res.json({ ok: true });
 });
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
-  const data = await readData();
-  return res.json({ user: publicProfile(profileFor(data, req.auth.username)) });
+  const profile = mongoClient ? (await store.findUser(req.auth.username))?.profile : profileFor(await readData(), req.auth.username);
+  return res.json({ user: publicProfile(profile || { username: req.auth.username }) });
 });
 
 app.get('/api/me/profile', requireAuth, async (req, res) => {
-  const data = await readData();
-  return res.json({ profile: publicProfile(profileFor(data, req.auth.username)) });
+  const profile = mongoClient ? (await store.findUser(req.auth.username))?.profile : profileFor(await readData(), req.auth.username);
+  return res.json({ profile: publicProfile(profile || { username: req.auth.username }) });
 });
 app.patch('/api/me/profile', requireAuth, async (req, res) => {
   const { displayName, accentColor } = req.body || {};
   if (displayName !== undefined && (typeof displayName !== 'string' || !displayName.trim() || displayName.trim().length > 32)) return res.status(400).json({ error: 'displayName must be 1–32 characters' });
   if (accentColor !== undefined && !validAccent(accentColor)) return res.status(400).json({ error: 'accentColor must be a six-digit hex color' });
-  const data = await readData();
-  const profile = profileFor(data, req.auth.username);
+  if (mongoClient) {
+    const user = await store.findUser(req.auth.username);
+    if (!user) return res.status(401).json({ error: 'Authentication required' });
+    const profile = { ...(user.profile || { username: req.auth.username }), ...(displayName !== undefined ? { displayName: displayName.trim() } : {}), ...(accentColor !== undefined ? { accentColor } : {}) };
+    await store.updateProfile(req.auth.username, profile);
+    return res.json({ profile: publicProfile(profile) });
+  }
+  const data = await readData();const profile = profileFor(data, req.auth.username);
   data.profiles[req.auth.username] = { ...profile, ...(displayName !== undefined ? { displayName: displayName.trim() } : {}), ...(accentColor !== undefined ? { accentColor } : {}) };
-  await writeData(data);
-  return res.json({ profile: publicProfile(data.profiles[req.auth.username]) });
+  await writeData(data);return res.json({ profile: publicProfile(data.profiles[req.auth.username]) });
 });
 
 app.get('/api/me/history', requireAuth, async (req, res) => {
@@ -424,27 +246,69 @@ app.get('/api/profiles/:username', async (req, res) => {
   return res.json({ profile: publicProfile(profile), sessions });
 });
 
+app.post('/api/game-runs', async (req, res) => {
+  const body = req.body || {};
+  const username = currentUsername(req, body.username);
+  const gameId = typeof body.gameId === 'string' ? body.gameId.trim() : '';
+  if (!validUsername(username) || !gameIds.has(gameId)) return res.status(400).json({ error: 'Valid username and gameId are required' });
+  if (req.auth && body.username && normalizeUsername(body.username) !== req.auth.username) return res.status(403).json({ error: 'Cannot start a run for another player' });
+  if (mongoClient && (await store.findUser(username))?.authUser && !req.auth) return res.status(401).json({ error: 'Login required to start a run for this player' });
+  if (!mongoClient) {
+    const data = await readData();
+    if (data.authUsers[username] && !req.auth) return res.status(401).json({ error: 'Login required to start a run for this player' });
+  }
+  const startedAt = new Date();
+  const run = { id: randomBytes(16).toString('hex'), username, gameId, startedAt: startedAt.toISOString(), expiresAt: new Date(startedAt.getTime() + 30 * 60 * 1000).toISOString(), consumedAt: null };
+  await store.createGameRun(run);
+  return res.status(201).json({ runId: run.id, gameId, startedAt: run.startedAt, expiresAt: run.expiresAt });
+});
+
 app.post('/api/sessions', async (req, res) => {
   const body = req.body || {};
   const username = currentUsername(req, body.username);
   const gameId = typeof body.gameId === 'string' ? body.gameId.trim() : '';
   const score = body.score;
   const durationSeconds = body.durationSeconds ?? 0;
-  if (!validUsername(username) || !gameIds.has(gameId) || !Number.isSafeInteger(score) || score < 0 || score > 1_000_000_000 || !Number.isFinite(durationSeconds) || durationSeconds < 0 || durationSeconds > 3600) return res.status(400).json({ error: 'Valid username, gameId, non-negative integer score, and durationSeconds (0–3600) are required' });
+  const clientRequestId = body.clientRequestId;
+  const runId = body.runId;
+  if (!validUsername(username) || !validateScorePayload({ gameId, score, durationSeconds }) || !validClientRequestId(clientRequestId) || !validGameRunId(runId)) return res.status(400).json({ error: 'Valid username, gameId, score, and durationSeconds are required' });
   if (req.auth && body.username && normalizeUsername(body.username) !== req.auth.username) return res.status(403).json({ error: 'Cannot submit a score for another player' });
+  const priorMongo = await store.findClientSession(clientRequestId);
+  if (priorMongo) return sameClientSubmission(priorMongo, { username, gameId, score, durationSeconds }) ? res.status(200).json(sessionResponse(priorMongo)) : res.status(409).json({ error: 'Score request id was already used' });
+  if (mongoClient) {
+    const user = await store.findUser(username);
+    if (user?.authUser && !req.auth) return res.status(401).json({ error: 'Login required to submit scores for this player' });
+    const profile = user?.profile || { username, createdAt: new Date().toISOString(), displayName: username, accentColor: '#1769e0' };
+    const session = { id: randomBytes(16).toString('hex'), username, gameId, score, durationSeconds: Math.round(durationSeconds), completedAt: new Date().toISOString(), ranked: Boolean(req.auth), verifiedRun: Boolean(runId), ...(runId ? { runId } : {}), ...(clientRequestId ? { clientRequestId } : {}) };
+    await store.saveSession(session, { profile: user ? null : profile, runId });
+    return res.status(201).json(session);
+  }
   const data = await readData();
   if (data.authUsers[username] && !req.auth) return res.status(401).json({ error: 'Login required to submit scores for this player' });
+  const priorLocal = clientRequestId && data.sessions.find(item => item.clientRequestId === clientRequestId);
+  if (priorLocal) return sameClientSubmission(priorLocal, { username, gameId, score, durationSeconds }) ? res.status(200).json(sessionResponse(priorLocal)) : res.status(409).json({ error: 'Score request id was already used' });
+  const run = runId && data.gameRuns.find(item => item.id === runId && item.username === username && item.gameId === gameId && !item.consumedAt && Date.parse(item.expiresAt) > Date.now() && durationSeconds <= (Date.now() - Date.parse(item.startedAt)) / 1000 + 3);
+  if (runId && !run) return res.status(409).json({ error: 'Game run is invalid, expired, or already used' });
+  if (run) run.consumedAt = new Date().toISOString();
   data.profiles[username] ||= { username, createdAt: new Date().toISOString(), displayName: username, accentColor: '#1769e0' };
-  const session = { id: randomBytes(16).toString('hex'), username, gameId, score, durationSeconds: Math.round(durationSeconds), completedAt: new Date().toISOString(), ranked: Boolean(req.auth) };
+  const session = { id: randomBytes(16).toString('hex'), username, gameId, score, durationSeconds: Math.round(durationSeconds), completedAt: new Date().toISOString(), ranked: Boolean(req.auth), verifiedRun: Boolean(run), ...(runId ? { runId } : {}), ...(clientRequestId ? { clientRequestId } : {}) };
   data.sessions.push(session);
   await writeData(data);
   return res.status(201).json(session);
 });
 app.post('/api/me/scores', requireAuth, (req, res, next) => { req.body ||= {}; req.body.username = req.auth.username; next(); }, async (req, res) => {
-  const { gameId, score, durationSeconds = 0 } = req.body;
-  if (!gameIds.has(gameId) || !Number.isSafeInteger(score) || score < 0 || score > 1_000_000_000 || !Number.isFinite(durationSeconds) || durationSeconds < 0 || durationSeconds > 3600) return res.status(400).json({ error: 'Valid gameId, score, and durationSeconds are required' });
+  const { gameId, score, durationSeconds = 0, clientRequestId, runId } = req.body;
+  if (!validateScorePayload({ gameId, score, durationSeconds }) || !validClientRequestId(clientRequestId) || !validGameRunId(runId)) return res.status(400).json({ error: 'Valid gameId, score, and durationSeconds are required' });
+  const priorMongo = await store.findClientSession(clientRequestId);
+  if (priorMongo) return sameClientSubmission(priorMongo, { username: req.auth.username, gameId, score, durationSeconds }) ? res.status(200).json(sessionResponse(priorMongo)) : res.status(409).json({ error: 'Score request id was already used' });
+  const session = { id: randomBytes(16).toString('hex'), username: req.auth.username, gameId, score, durationSeconds: Math.round(durationSeconds), completedAt: new Date().toISOString(), ranked: true, verifiedRun: Boolean(runId), ...(runId ? { runId } : {}), ...(clientRequestId ? { clientRequestId } : {}) };
+  if (mongoClient) { await store.saveSession(session, { runId }); return res.status(201).json(session); }
   const data = await readData();
-  const session = { id: randomBytes(16).toString('hex'), username: req.auth.username, gameId, score, durationSeconds: Math.round(durationSeconds), completedAt: new Date().toISOString(), ranked: true };
+  const priorLocal = clientRequestId && data.sessions.find(item => item.clientRequestId === clientRequestId);
+  if (priorLocal) return sameClientSubmission(priorLocal, { username: req.auth.username, gameId, score, durationSeconds }) ? res.status(200).json(sessionResponse(priorLocal)) : res.status(409).json({ error: 'Score request id was already used' });
+  const run = runId && data.gameRuns.find(item => item.id === runId && item.username === req.auth.username && item.gameId === gameId && !item.consumedAt && Date.parse(item.expiresAt) > Date.now() && durationSeconds <= (Date.now() - Date.parse(item.startedAt)) / 1000 + 3);
+  if (runId && !run) return res.status(409).json({ error: 'Game run is invalid, expired, or already used' });
+  if (run) run.consumedAt = new Date().toISOString();
   data.sessions.push(session);
   await writeData(data);
   return res.status(201).json(session);
@@ -534,13 +398,13 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     return res.json({ totalPlayers: players, totalSessions, totalScores, mostPlayedGames, gameStats: mostPlayedGames, topPlayers, storage: 'mongodb' });
   }
   const data = await readData();
-  const playerNames = Object.keys(data.authUsers).filter(username => data.authUsers[username].role !== 'admin');
+  const playerNames = Object.keys(data.authUsers).filter(username => data.authUsers[username].role === 'player' && data.authUsers[username].status !== 'disabled');
   const games = new Map();
   const personalBest = new Map();
   data.sessions.forEach(session => {
     const game = games.get(session.gameId) || { gameId: session.gameId, sessions: 0, players: new Set(), scores: 0, highestScore: 0, totalScore: 0 };
     game.sessions++;game.players.add(session.username);game.scores++;game.highestScore=Math.max(game.highestScore,session.score);game.totalScore+=session.score;games.set(session.gameId,game);
-    if(data.authUsers[session.username]?.role==='player'){const best=personalBest.get(session.username);if(!best||session.score>best.score)personalBest.set(session.username,{username:session.username,score:session.score})}
+    if(data.authUsers[session.username]?.role==='player'&&data.authUsers[session.username].status!=='disabled'){const best=personalBest.get(session.username);if(!best||session.score>best.score)personalBest.set(session.username,{username:session.username,score:session.score})}
   });
   const mostPlayedGames=[...games.values()].sort((a,b)=>b.sessions-a.sessions).map(game=>({gameId:game.gameId,sessions:game.sessions,players:game.players.size,scores:game.scores,highestScore:game.highestScore,averageScore:Math.round(game.totalScore/game.scores)}));
   const topPlayers=[...personalBest.values()].sort((a,b)=>b.score-a.score||a.username.localeCompare(b.username)).slice(0,10).map((player,index)=>({rank:index+1,username:player.username,displayName:data.profiles[player.username]?.displayName||player.username,accentColor:data.profiles[player.username]?.accentColor||'#1769e0',bestScore:player.score}));
@@ -598,19 +462,8 @@ app.post('/api/github-sync', requireAdmin, async (req, res) => {
   return res.json(await syncToGitHub(data));
 });
 
-app.use((req, res) => res.status(404).json({ error: 'Not found' }));
-app.use((error, req, res, next) => {
-  if (res.headersSent) return next(error);
-  if (error instanceof SyntaxError && 'body' in error) return res.status(400).json({ error: 'Invalid JSON' });
-  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Request body is too large' });
-  if (mongoClient && (error.name?.includes('Mongo') || error.name?.includes('MongoServer'))) {
-    console.error('MongoDB request failed', error.name, error.code || '');
-    if (error.code === 11000) return res.status(409).json({ error: 'Conflicting database record' });
-    return res.status(503).json({ error: 'Database operation failed. Please try again.' });
-  }
-  console.error('Request failed', error.name || 'Error');
-  return res.status(500).json({ error: 'Internal server error' });
-});
+app.use(notFoundHandler);
+app.use(createErrorHandler({ mongoClient }));
 
 const server = app.listen(port, '0.0.0.0', () => console.log(`HOLOVERSE backend listening on http://localhost:${port}`));
 async function shutdown() {

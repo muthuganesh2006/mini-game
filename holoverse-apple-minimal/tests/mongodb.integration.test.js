@@ -87,8 +87,27 @@ test('authenticated profile and leaderboard APIs return ranked best scores', asy
   assert.equal(players.players[0].gamesPlayed, 2);
   const gameStats = await fetch(`${app.baseUrl}/api/admin/game-stats?days=30`, { headers: adminHeaders }).then(response => response.json());
   assert.equal(gameStats.games[0].highestScore, 28);
+  const retryPayload = { gameId: 'fruit', score: 7, durationSeconds: 13, clientRequestId: 'score-retry-test-0001' };
+  const firstSave = await submit(retryPayload);
+  assert.equal(firstSave.status, 201);
+  const firstSession = await firstSave.json();
+  const retrySave = await submit(retryPayload);
+  assert.equal(retrySave.status, 200);
+  assert.equal((await retrySave.json()).id, firstSession.id);
+  assert.equal((await fetch(`${app.baseUrl}/api/me/stats`, { headers }).then(response => response.json())).gamesPlayed, 3);
+  const gameRunResponse = await fetch(`${app.baseUrl}/api/game-runs`, { method: 'POST', headers, body: JSON.stringify({ gameId: 'fruit' }) });
+  assert.equal(gameRunResponse.status, 201);
+  const gameRun = await gameRunResponse.json();
+  const verifiedSave = await submit({ gameId: 'fruit', score: 9, durationSeconds: 0, runId: gameRun.runId, clientRequestId: 'verified-run-test-0001' });
+  assert.equal(verifiedSave.status, 201);
+  assert.equal((await verifiedSave.json()).verifiedRun, true);
+  assert.equal((await submit({ gameId: 'fruit', score: 9, durationSeconds: 0, runId: gameRun.runId, clientRequestId: 'verified-run-test-0002' })).status, 409);
   const managed = await fetch(`${app.baseUrl}/api/admin/players/${username}/status`, { method: 'PATCH', headers: adminHeaders, body: JSON.stringify({ status: 'disabled' }) });
   assert.equal(managed.status, 200);
+  const disabledOverview = await fetch(`${app.baseUrl}/api/admin/overview`, { headers: adminHeaders }).then(response => response.json());
+  assert.equal(disabledOverview.totalPlayers, 0);
+  assert.equal(disabledOverview.topPlayers.length, 0);
+  assert.equal((await fetch(`${app.baseUrl}/api/admin/sessions`, { headers: adminHeaders }).then(response => response.json())).sessions[0].verifiedRun, true);
   assert.equal((await fetch(`${app.baseUrl}/api/me/profile`, { headers })).status, 401);
 });
 

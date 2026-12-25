@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f5f7" />
   <title>HOLOVERSE — Play beyond the ordinary</title>
-  <script type="module" crossorigin src="/assets/main-EA4ftFuE.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/style-B4sh0RH7.js">
-  <link rel="stylesheet" crossorigin href="/assets/style-dL1KvfkI.css">
+  <script type="module" crossorigin src="/assets/main-BigQJLdQ.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/style-he9RJg5Z.js">
+  <link rel="stylesheet" crossorigin href="/assets/style-CcHdIwLq.css">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
       <a class="brand" href="#" aria-label="HOLOVERSE home"><span class="brand-mark">H</span><span>HOLOVERSE</span></a>
       <nav><a class="nav-link active" href="#games">Discover</a><a class="nav-link" href="#how">How to play</a></nav>
-      <div class="top-actions"><span class="live-dot"></span><span class="status-label">Hand play ready</span><button class="secondary-button profile-button" id="open-profile">Player</button><button class="icon-button" id="open-camera" title="Camera settings">⌁</button></div>
+      <div class="top-actions"><span class="live-dot" aria-hidden="true"></span><span class="status-label">Hand play ready</span><button class="secondary-button profile-button" id="open-profile" aria-haspopup="dialog" aria-controls="profile-modal" aria-expanded="false">Player</button><button class="icon-button" id="open-camera" type="button" aria-label="Camera settings" title="Camera settings">⌁</button></div>
     </header>
 
     <main>
@@ -36,7 +36,7 @@
 
       <section class="games-section" id="games">
         <div class="section-heading"><div><p class="eyebrow">THE COLLECTION</p><h2>Find your next game.</h2></div><div class="collection-count"><b>10</b><span>experiences</span></div></div>
-        <div class="filter-row"><div class="filters"><button class="filter active" data-filter="all">All games</button><button class="filter" data-filter="action">Action</button><button class="filter" data-filter="skill">Skill</button><button class="filter" data-filter="casual">Casual</button></div><span class="filter-note">Select a game to enter its world</span></div>
+        <div class="filter-row"><div class="filters" role="group" aria-label="Filter games"><button class="filter active" type="button" data-filter="all" aria-pressed="true">All games</button><button class="filter" type="button" data-filter="action" aria-pressed="false">Action</button><button class="filter" type="button" data-filter="skill" aria-pressed="false">Skill</button><button class="filter" type="button" data-filter="casual" aria-pressed="false">Casual</button></div><span class="filter-note">Select a game to enter its world</span></div>
         <div class="game-grid" id="game-grid"></div>
       </section>
 
@@ -80,7 +80,7 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
-  <div class="modal-backdrop hidden" id="profile-modal">
+  <div class="modal-backdrop hidden" id="profile-modal" aria-hidden="true">
     <section class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
       <header class="modal-header"><div><p class="eyebrow">YOUR PLAYER</p><h2 id="profile-title">Customize profile</h2></div><button class="close-button" id="close-profile" aria-label="Close profile">×</button></header>
       <section id="auth-panel" class="auth-panel">

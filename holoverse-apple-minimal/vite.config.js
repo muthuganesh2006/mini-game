@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+const apiTarget = process.env.HOLOVERSE_API_TARGET || 'http://localhost:3001';
 
 export default defineConfig({
   build: {
@@ -15,7 +16,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://localhost:3001'
+      '/api': apiTarget
     }
   }
 });
